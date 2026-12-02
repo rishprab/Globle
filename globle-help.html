@@ -1,328 +1,1991 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="classic">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>How to Play — Globle</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>How to play Globle</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&family=Cinzel:wght@600;700;900&family=IM+Fell+English:ital@0;1&family=Orbitron:wght@600;800&family=Exo+2:wght@500;700&family=Chivo+Mono:wght@500;700&family=Barlow:wght@500;600;700&display=swap">
 <style>
-  :root {
-    --bg: #f4f1ea;
-    --panel: #ffffff;
-    --panel2: #f8f6f1;
-    --ink: #1d2433;
-    --muted: #6b7280;
-    --line: #e4dfd3;
-    --accent: #e4572e;
-    --green: #2f9e58;
-    --blue: #2f6fb0;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    padding: 20px 16px 60px;
-  }
-  .wrap { max-width: 640px; margin: 0 auto; }
-  h1, h2, h3 { font-family: "Fredoka", -apple-system, sans-serif; }
-  a.back { display: inline-block; color: var(--muted); text-decoration: none; font-size: 0.85rem; margin-bottom: 14px; }
-  h1 { font-size: 1.9rem; margin: 0 0 6px; }
-  h1 span { color: var(--accent); }
-  p.sub { color: var(--muted); font-size: 0.95rem; margin: 0 0 22px; line-height: 1.55; }
-  h2 { font-size: 1.25rem; margin: 30px 0 12px; }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 12px; }
-  .card p { margin: 0 0 8px; font-size: 0.93rem; line-height: 1.55; }
-  .card p:last-child { margin-bottom: 0; }
-  em { font-style: normal; font-weight: 700; color: var(--accent); }
+/*
+  VOICE  playful quiz night, four costumes for one game
+  IDEA   the globe is the menu: spin it like a desk globe, the pin facing you is your choice
+  PICTURE a big spinnable globe with menu pins, themed orbiters around it
+  COLOUR each theme owns its palette (Classic cream/coral, Atlas parchment/oxblood, Orbit space/cyan, Jet set charcoal/yellow)
+  LAYOUT  phone first: theme chips, title, globe, dial, selected card; game screens stack scoreboard, globe, answers
+*/
+:root { color-scheme: light; --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px); }
+html[data-theme="classic"] { --bg: #f4f1ea; --bg2: #ece6d8; --panel: #ffffff; --panel2: #f8f6f1; --ink: #1d2433; --mute: #6b7280; --line: #e4dfd3; --accent: #e4572e; --accent-d: #c2401b; --accent2: #2f6fb0; --on-accent: #fff; --fd: "Fredoka", system-ui, sans-serif; --fb: "Nunito", system-ui, sans-serif; --r: 16px; --bulb: #ffd56b; --shadow: 0 2px 10px rgba(29,36,51,.08); }
+html[data-theme="atlas"] { --bg: #ecdcb8; --bg2: #e2cc9e; --panel: #f6ead0; --panel2: #efe0bf; --ink: #3b2a17; --mute: #7a6446; --line: #c9ad7c; --accent: #9b2d1f; --accent-d: #6e1d12; --accent2: #b88a2e; --on-accent: #f8ecd2; --fd: "Cinzel", Georgia, serif; --fb: "IM Fell English", Georgia, serif; --r: 6px; --bulb: #f0b84a; --shadow: 0 2px 0 rgba(90,60,30,.25); }
+html[data-theme="orbit"] { color-scheme: dark; --bg: #060a1c; --bg2: #0b1230; --panel: rgba(17,26,60,.86); --panel2: rgba(28,40,88,.7); --ink: #e6ecff; --mute: #8b96c4; --line: #2a3670; --accent: #5ef1ff; --accent-d: #1aa6c4; --accent2: #b18cff; --on-accent: #03101c; --fd: "Orbitron", system-ui, sans-serif; --fb: "Exo 2", system-ui, sans-serif; --r: 12px; --bulb: #5ef1ff; --shadow: 0 0 0 1px rgba(94,241,255,.12), 0 8px 30px rgba(0,0,0,.4); }
+html[data-theme="jetset"] { color-scheme: dark; --bg: #12161c; --bg2: #191f27; --panel: #1c222b; --panel2: #232a35; --ink: #f5f1e6; --mute: #9aa3ad; --line: #2f3844; --accent: #ffcc33; --accent-d: #c99a10; --accent2: #ff6b4a; --on-accent: #1a1405; --fd: "Chivo Mono", ui-monospace, monospace; --fb: "Barlow", system-ui, sans-serif; --r: 4px; --bulb: #ffcc33; --shadow: 0 2px 0 #07090c; }
+* { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.45 var(--fb); min-height: 100vh; overflow-x: clip; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { z-index: 2; }
 
-  .steps { counter-reset: s; list-style: none; padding: 0; margin: 0; }
-  .steps li { counter-increment: s; position: relative; padding-left: 40px; margin-bottom: 16px; font-size: 0.93rem; line-height: 1.5; }
-  .steps li:last-child { margin-bottom: 0; }
-  .steps li::before {
-    content: counter(s); position: absolute; left: 0; top: -1px; width: 28px; height: 28px; border-radius: 50%;
-    background: var(--accent); color: #fff; font-weight: 800; font-size: 0.85rem; display: flex; align-items: center; justify-content: center;
-  }
+/* ---------- theme backdrops: static layers + a few cheap transform/opacity loops ---------- */
+#deco { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.page { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; padding: calc(12px + var(--safe-t)) max(16px, env(safe-area-inset-right, 0px)) calc(86px + var(--safe-b)) max(16px, env(safe-area-inset-left, 0px)); }
+html[data-theme="classic"] #deco { background: radial-gradient(circle at 1px 1px, rgba(29,36,51,.07) 1px, transparent 1.5px) 0 0 / 22px 22px, var(--bg); }
+.cloud { position: absolute; width: 140px; opacity: .9; animation: drift linear infinite; will-change: transform; }
+@keyframes drift { from { transform: translateX(-180px); } to { transform: translateX(calc(100vw + 40px)); } }
+html[data-theme="atlas"] #deco { background:
+  radial-gradient(ellipse at 50% 40%, rgba(255,250,235,.55), transparent 60%),
+  radial-gradient(ellipse at 10% 90%, rgba(120,80,30,.18), transparent 50%),
+  radial-gradient(ellipse at 95% 5%, rgba(120,80,30,.16), transparent 45%), var(--bg); }
+.rhumb { position: absolute; inset: -10%; opacity: .22; }
+.serpent { position: absolute; left: -10px; bottom: 70px; width: 150px; animation: bob 4s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-8px) rotate(-2deg); } }
+.rose-corner { position: absolute; right: -40px; top: 120px; width: 170px; opacity: .25; }
+html[data-theme="orbit"] #deco { background: radial-gradient(ellipse at 70% 10%, rgba(177,140,255,.18), transparent 50%), radial-gradient(ellipse at 15% 80%, rgba(94,241,255,.1), transparent 50%), var(--bg); }
+.stars { position: absolute; left: 0; top: 0; width: 1px; height: 1px; border-radius: 50%; }
+.stars.b { animation: twinkle 3.2s ease-in-out infinite alternate; }
+@keyframes twinkle { from { opacity: .25; } to { opacity: 1; } }
+.shoot { position: absolute; top: 12%; left: 70%; width: 120px; height: 2px; background: linear-gradient(90deg, #fff, transparent); border-radius: 2px; opacity: 0; transform: rotate(-24deg); animation: shoot 9s ease-in 2s infinite; }
+@keyframes shoot { 0% { opacity: 0; transform: rotate(-24deg) translateX(0); } 3% { opacity: 1; } 9% { opacity: 0; transform: rotate(-24deg) translateX(-340px); } 100% { opacity: 0; transform: rotate(-24deg) translateX(-340px); } }
+html[data-theme="jetset"] #deco { background: repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 1px, transparent 1px 40px), var(--bg); }
+.arcs { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .35; }
+.arcs path { stroke-dasharray: 4 7; animation: dash 30s linear infinite; }
+@keyframes dash { to { stroke-dashoffset: -400; } }
 
-  .scale { height: 16px; border-radius: 8px; border: 1px solid rgba(0,0,0,0.08); margin: 6px 0 6px;
-    background: linear-gradient(90deg, #fef3c4, #fde49a, #fcca6e, #f9a95a, #ef7b3c, #d6452a, #b2182b, #7a0019); }
-  .scale-labels { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); font-weight: 600; margin-bottom: 14px; }
-  .swatches { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .sw { display: flex; align-items: center; gap: 10px; background: var(--panel2); border-radius: 10px; padding: 9px 10px; font-size: 0.85rem; line-height: 1.3; }
-  .sw i { width: 26px; height: 26px; border-radius: 7px; flex: 0 0 auto; border: 1px solid rgba(0,0,0,0.12); }
-  .sw b { display: block; }
-  .sw span { color: var(--muted); font-size: 0.78rem; }
+/* ---------- shared bits ---------- */
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; box-shadow: var(--shadow); }
+html[data-theme="atlas"] .card { border: 2px solid var(--line); outline: 1px solid var(--line); outline-offset: -6px; }
+html[data-theme="orbit"] .card { backdrop-filter: none; border-color: rgba(94,241,255,.25); }
+html[data-theme="jetset"] .card { border-top: 3px solid var(--accent); }
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; border: 0; border-radius: calc(var(--r) - 2px); background: var(--accent); color: var(--on-accent); font: 700 18px var(--fd); letter-spacing: .02em; box-shadow: 0 4px 0 var(--accent-d); }
+.btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--accent-d); }
+.btn.ghost { background: var(--panel2); color: var(--ink); box-shadow: 0 3px 0 var(--line); border: 1px solid var(--line); font-size: 15px; min-height: 44px; }
+html[data-theme="orbit"] .btn { box-shadow: 0 0 18px rgba(94,241,255,.45); letter-spacing: .08em; font-size: 15px; text-transform: uppercase; }
+html[data-theme="orbit"] .btn.ghost { box-shadow: none; }
+html[data-theme="jetset"] .btn { text-transform: uppercase; letter-spacing: .1em; font-size: 15px; }
+html[data-theme="atlas"] .btn { letter-spacing: .08em; font-size: 16px; }
+.seg { display: flex; gap: 4px; padding: 4px; background: var(--panel2); border: 1px solid var(--line); border-radius: var(--r); }
+.seg button { flex: 1; border: 0; background: none; padding: 9px 6px; border-radius: calc(var(--r) - 4px); font-weight: 700; color: var(--mute); min-height: 40px; }
+.seg button.on { background: var(--panel); color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+html[data-theme="orbit"] .seg button.on, html[data-theme="jetset"] .seg button.on { background: var(--accent); color: var(--on-accent); }
+.lbl { font: 700 12px var(--fb); color: var(--mute); text-transform: uppercase; letter-spacing: .08em; margin: 14px 0 6px; }
+html[data-theme="atlas"] .lbl { font: 600 13px var(--fd); letter-spacing: .12em; }
 
-  .example { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 12px; }
-  .row { display: flex; align-items: center; gap: 10px; background: var(--panel2); border-radius: 10px; padding: 9px 10px; font-size: 0.92rem; }
-  .row i { width: 20px; height: 20px; border-radius: 6px; border: 1px solid rgba(0,0,0,0.12); }
-  .row .n { flex: 1; font-weight: 600; }
-  .row .k { font-weight: 700; font-variant-numeric: tabular-nums; font-size: 0.86rem; }
-  .row .t { font-size: 0.75rem; color: var(--muted); width: 74px; text-align: right; }
-  .row.win { background: #f0faf3; border: 1px solid var(--green); }
+/* ---------- landing ---------- */
+.themes { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.tchip { display: flex; align-items: center; gap: 6px; padding: 6px 11px 6px 6px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel); font: 700 13px var(--fb); color: var(--ink); min-height: 36px; }
+.tchip i { width: 22px; height: 22px; border-radius: 50%; display: block; }
+.tchip.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.title { text-align: center; margin: 10px 0 0; }
+.title h1 { margin: 0; font: 700 46px/1 var(--fd); letter-spacing: .01em; }
+.title h1 span { color: var(--accent); }
+.title p { margin: 4px 0 0; color: var(--mute); }
+html[data-theme="atlas"] .title h1 { font-weight: 900; letter-spacing: .06em; text-shadow: 0 2px 0 rgba(155,45,31,.15); }
+html[data-theme="atlas"] .title p { font-style: italic; font-size: 18px; }
+html[data-theme="orbit"] .title h1 { font-weight: 800; letter-spacing: .14em; font-size: 38px; text-shadow: 0 0 18px rgba(94,241,255,.6); }
+html[data-theme="orbit"] .title h1 span { color: var(--accent2); }
+html[data-theme="jetset"] .title h1 { display: inline-flex; gap: 3px; font-size: 30px; }
+.flap { display: inline-block; width: 1.05em; padding: 6px 0; background: #0b0e12; color: var(--accent); border-radius: 3px; position: relative; box-shadow: inset 0 -2px 0 rgba(255,255,255,.05); animation: flip .5s cubic-bezier(.3,1.4,.5,1) both; }
+.flap::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(0,0,0,.8); }
+@keyframes flip { from { transform: rotateX(90deg); } }
 
-  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .mode { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
-  .mode .ico { font-size: 1.6rem; }
-  .mode h3 { margin: 4px 0 4px; font-size: 1.1rem; }
-  .mode p { margin: 0; font-size: 0.86rem; color: var(--muted); line-height: 1.45; }
+.gstage { position: relative; width: min(100%, 360px); aspect-ratio: 1; margin: 8px auto 0; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.gstage canvas { position: absolute; inset: 7%; width: 86%; height: 86%; cursor: grab; }
+.gstage.drag, .gstage.drag canvas { cursor: grabbing; }
+.ring { position: absolute; inset: 0; pointer-events: none; }
+.orbiter { position: absolute; inset: 0; pointer-events: none; animation: spin 18s linear infinite; will-change: transform; }
+.orbiter > * { position: absolute; left: 50%; top: 0; transform: translateX(-50%); }
+@keyframes spin { to { transform: rotate(360deg); } }
+.pins { position: absolute; inset: 7%; pointer-events: none; }
+.pin { position: absolute; left: 0; top: 0; pointer-events: auto; border: 0; background: none; padding: 0; transform-origin: 50% 100%; will-change: transform, opacity; }
+.pin .tag { display: flex; align-items: center; gap: 5px; padding: 5px 10px 5px 6px; border-radius: 99px; background: var(--panel); border: 2px solid var(--ink); font: 700 13px var(--fd); white-space: nowrap; box-shadow: 0 3px 0 rgba(0,0,0,.25); }
+.pin .tag em { font-style: normal; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 13px; }
+.pin .stem { display: block; width: 2px; height: 16px; margin: 0 auto; background: var(--ink); }
+.pin .stem::after { content: ""; display: block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin: 14px 0 0 -3px; border: 2px solid var(--ink); }
+.pin.front .tag { background: var(--accent); color: var(--on-accent); }
+.pin.front .tag em { background: var(--panel); color: var(--accent); }
+html[data-theme="atlas"] .pin .tag { border-radius: 3px; border-color: #5a3d1e; background: #f6ead0; font-family: var(--fd); }
+html[data-theme="atlas"] .pin.front .tag { background: var(--accent); color: var(--on-accent); }
+html[data-theme="orbit"] .pin .tag { background: rgba(6,10,28,.85); border: 1px solid var(--accent); box-shadow: 0 0 12px rgba(94,241,255,.5); }
+html[data-theme="orbit"] .pin .stem { background: var(--accent); }
+html[data-theme="orbit"] .pin.front .tag { background: var(--accent); color: var(--on-accent); }
+html[data-theme="jetset"] .pin .tag { border-radius: 3px; border-color: #0b0e12; background: #0b0e12; color: var(--accent); }
+html[data-theme="jetset"] .pin.front .tag { background: var(--accent); color: #0b0e12; }
+.dial { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 4px; }
+.dial button.arr { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); font-size: 18px; box-shadow: var(--shadow); }
+.dots { display: flex; gap: 6px; }
+.dots i { cursor: pointer; width: 8px; height: 8px; outline: 10px solid transparent; border-radius: 50%; background: var(--line); transition: transform .2s, background .2s; }
+.dots i.on { background: var(--accent); transform: scale(1.4); }
+.hint { text-align: center; color: var(--mute); font-size: 14px; margin: 2px 0 10px; }
+.menu-card { overflow: hidden; }
+.menu-card h2 { margin: 0 0 2px; font: 700 24px var(--fd); display: flex; align-items: center; gap: 8px; }
+.menu-card .sub { margin: 0; color: var(--mute); }
+.swap { animation: swapIn .35s cubic-bezier(.2,1.2,.4,1); }
+@keyframes swapIn { from { opacity: 0; transform: translateY(10px); } }
+.modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.mode { text-align: left; border: 2px solid var(--line); background: var(--panel2); border-radius: var(--r); padding: 10px; }
+.mode b { display: block; font: 700 17px var(--fd); }
+.mode span { font-size: 13px; color: var(--mute); line-height: 1.3; display: block; }
+.mode.on { border-color: var(--accent); background: var(--panel); }
+.hearts { display: flex; gap: 2px; align-items: center; }
+.hearts button { border: 0; background: none; padding: 2px; font-size: 24px; line-height: 1; }
+.hearts button.off { filter: grayscale(1); opacity: .3; }
+.statrow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); text-align: center; gap: 6px; margin: 10px 0; }
+.statrow b { display: block; font: 700 24px var(--fd); }
+.statrow span { font-size: 12px; color: var(--mute); }
 
-  .hint { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
-  .hint:first-child { border-top: none; padding-top: 0; }
-  .hint .ico { font-size: 1.4rem; width: 30px; text-align: center; }
-  .hint .txt { font-size: 0.9rem; line-height: 1.45; }
-  .hint .txt b { display: block; }
-  .pill { display: inline-block; font-size: 0.72rem; font-weight: 700; background: #fff1ec; color: #c2401b; border-radius: 20px; padding: 2px 8px; margin-left: 4px; vertical-align: 1px; }
+/* ---------- game screens ---------- */
+.topbar { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.brand { font: 700 22px var(--fd); }
+.brand span { color: var(--accent); }
+.topbar .sp { flex: 1; }
+.ibtn { width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); display: grid; place-items: center; font-size: 17px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.chip { padding: 3px 10px; border-radius: 99px; background: var(--panel); border: 1px solid var(--line); font-size: 13px; font-weight: 700; color: var(--mute); }
+.gbox { position: relative; width: 100%; aspect-ratio: 1; max-width: 460px; margin: 0 auto; touch-action: none; }
+.gbox canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.zoomc { position: absolute; right: 2px; bottom: 2px; display: flex; flex-direction: column; gap: 6px; }
+.zoomc button { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); font-weight: 700; font-size: 20px; }
+.thermo { margin: 8px auto 12px; max-width: 420px; }
+.thermo .bar { height: 12px; border-radius: 8px; background: linear-gradient(90deg, #fef3c4, #fde49a, #fcca6e, #f9a95a, #ef7b3c, #d6452a, #b2182b, #7a0019); position: relative; }
+.thermo .bar::before, .thermo .bar::after { position: absolute; top: 50%; transform: translateY(-50%); font-size: 18px; }
+.thermo .lab { display: flex; justify-content: space-between; font-size: 13px; color: var(--mute); font-weight: 700; margin-top: 4px; }
+html[data-theme="atlas"] .thermo .bar { border-radius: 2px; border: 1px solid #5a3d1e; }
+html[data-theme="orbit"] .thermo .bar { box-shadow: 0 0 12px rgba(239,123,60,.5); }
+html[data-theme="jetset"] .thermo .bar { border-radius: 0; background: repeating-linear-gradient(90deg, transparent 0 9px, #12161c 9px 11px), linear-gradient(90deg, #fef3c4, #fde49a, #fcca6e, #f9a95a, #ef7b3c, #d6452a, #b2182b, #7a0019); }
+.guessrow { display: flex; gap: 8px; }
+.guessrow input { flex: 1; font: 16px var(--fb); padding: 12px; border-radius: calc(var(--r) - 2px); border: 2px solid var(--line); background: var(--panel); color: var(--ink); }
+.guessrow .btn { width: auto; padding: 0 18px; }
+.glist { display: grid; gap: 6px; margin-top: 10px; }
+.grow { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: calc(var(--r) - 4px); background: var(--panel2); font-weight: 700; }
+.grow i { width: 22px; height: 22px; border-radius: 6px; flex: none; border: 1px solid rgba(0,0,0,.2); }
+.grow .n { flex: 1; }
+.grow .k { font-variant-numeric: tabular-nums; font-size: 14px; }
+.grow.new { animation: swapIn .4s; outline: 2px solid var(--accent); }
+html[data-theme="jetset"] .grow { font-family: var(--fd); font-size: 14px; text-transform: uppercase; background: #0b0e12; border-left: 3px solid var(--accent); }
+html[data-theme="atlas"] .grow { border-bottom: 1px dashed var(--line); background: transparent; border-radius: 0; font-family: var(--fd); }
+html[data-theme="orbit"] .grow { border: 1px solid rgba(94,241,255,.18); }
 
-  .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .ctl { background: var(--panel2); border-radius: 10px; padding: 10px 12px; font-size: 0.86rem; line-height: 1.4; }
-  .ctl .ico { font-size: 1.2rem; display: block; margin-bottom: 3px; }
-  .ctl b { color: var(--ink); }
-  .ctl span { color: var(--muted); }
+/* ---------- game show: the studio spreads over the whole page ---------- */
+body.show #deco::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 120%, rgba(0,0,0,.0), rgba(0,0,0,.35)); }
+.beam { position: fixed; top: -20vh; width: 60vw; height: 140vh; pointer-events: none; z-index: 0; transform-origin: 50% 0; opacity: 0; transition: opacity .6s;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bulb) 30%, transparent), transparent 70%); clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); }
+body.show .beam { opacity: .55; }
+.beam.l { left: -15vw; animation: sw1 6s ease-in-out infinite alternate; }
+.beam.r { right: -15vw; animation: sw2 7s ease-in-out infinite alternate; }
+body.suspense .beam.l { animation-duration: .7s; } body.suspense .beam.r { animation-duration: .55s; }
+@keyframes sw1 { from { transform: rotate(-24deg); } to { transform: rotate(12deg); } }
+@keyframes sw2 { from { transform: rotate(22deg); } to { transform: rotate(-14deg); } }
+/* marquee bulbs: one repeating gradient, chased by moving its position, so no per-bulb elements */
+.bulbs { position: relative; padding: 10px; border-radius: calc(var(--r) + 6px); background: var(--panel); }
+.bulbs::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 6px; pointer-events: none;
+  background: radial-gradient(circle, var(--bulb) 0 2.4px, color-mix(in srgb, var(--bulb) 25%, transparent) 3.2px, transparent 4px) 0 0 / 14px 14px;
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: chase 1.2s steps(2) infinite; }
+@keyframes chase { to { background-position: 14px 0; } }
+body.suspense .bulbs::before { animation-duration: .3s; }
+body.flash-ok .bulbs::before { --bulb: #4ade80; animation: chase .15s steps(2) 8; }
+body.flash-no .bulbs::before { --bulb: #f87171; animation: chase .15s steps(2) 8; }
+.board { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; }
+.board .q { font: 700 13px var(--fb); color: var(--mute); text-transform: uppercase; letter-spacing: .1em; }
+.board .q b { display: block; font: 700 26px/1 var(--fd); color: var(--accent); letter-spacing: 0; }
+.board .lives { display: flex; gap: 2px; justify-content: center; font-size: 22px; }
+.board .lives span.lost { filter: grayscale(1); opacity: .25; }
+.board .lives span.break { animation: hbreak .9s ease-in forwards; }
+@keyframes hbreak { 30% { transform: scale(1.4); } 100% { transform: translateY(24px) rotate(40deg); opacity: 0; } }
+.board .score { text-align: right; font: 700 12px var(--fb); color: var(--mute); text-transform: uppercase; letter-spacing: .1em; }
+.board .score b { display: block; font: 700 26px/1 var(--fd); color: var(--ink); letter-spacing: 0; }
+.board .score b.bump { animation: bump .5s; }
+@keyframes bump { 40% { transform: scale(1.35); color: #4ade80; } }
+.studio { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 10px; margin: 12px 0; align-items: center; }
+.ladder { display: flex; flex-direction: column-reverse; gap: 3px; }
+.ladder i { font: 700 12px var(--fd); font-style: normal; text-align: center; padding: 4px 0; border-radius: 4px; background: var(--panel2); color: var(--mute); border: 1px solid var(--line); transition: background .3s, color .3s; }
+.ladder i.got { background: color-mix(in srgb, #4ade80 30%, var(--panel)); color: var(--ink); }
+.ladder i.next { background: var(--accent); color: var(--on-accent); animation: blink 1s steps(2) infinite; }
+.ladder i.top { border-color: var(--bulb); }
+@keyframes blink { 50% { filter: brightness(1.3); } }
+.podium { position: relative; }
+.podium .gbox { max-width: 330px; }
+.podium::after { content: ""; position: absolute; left: 15%; right: 15%; bottom: -8px; height: 18px; border-radius: 50%; background: radial-gradient(ellipse, color-mix(in srgb, var(--bulb) 45%, transparent), transparent 70%); pointer-events: none; }
+.qline { text-align: center; font: 700 18px var(--fd); margin: 4px 0 10px; }
+.opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.opt { min-height: 54px; border: 2px solid var(--line); background: var(--panel); border-radius: calc(var(--r) - 2px); display: flex; align-items: center; gap: 8px; padding: 6px 12px; font: 700 16px var(--fb); text-align: left; transition: opacity .3s, transform .15s; box-shadow: 0 3px 0 var(--line); }
+.opt .k { font-family: var(--fd); color: var(--accent); }
+.opt.sel, .opt.locked { background: var(--bulb); color: #1d1405; border-color: var(--bulb); }
+.opt.sel .k, .opt.locked .k { color: #1d1405; }
+.opt.locked { animation: blink .5s steps(2) infinite; }
+.opt.fade { opacity: .3; }
+.opt.right { background: #22a055; border-color: #22a055; color: #fff; animation: none; } .opt.right .k { color: #fff; }
+.opt.wrong { background: #d83a2c; border-color: #d83a2c; color: #fff; animation: shake .45s; } .opt.wrong .k { color: #fff; }
+@keyframes shake { 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
+html[data-theme="atlas"] .opt { border-radius: 2px; border: 2px solid #5a3d1e; box-shadow: inset 0 0 0 3px var(--panel), inset 0 0 0 4px var(--line); font-family: var(--fd); font-size: 15px; }
+html[data-theme="orbit"] .opt { clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); border-radius: 0; border-color: rgba(94,241,255,.5); box-shadow: inset 0 0 14px rgba(94,241,255,.15); }
+html[data-theme="jetset"] .opt { background: #0b0e12; border-color: #0b0e12; font-family: var(--fd); text-transform: uppercase; font-size: 14px; position: relative; box-shadow: 0 3px 0 #000; }
+html[data-theme="jetset"] .opt::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(0,0,0,.9); }
+.confirm { display: none; gap: 8px; margin-top: 10px; }
+.confirm.on { display: flex; animation: swapIn .3s; }
+.msg { text-align: center; min-height: 26px; margin-top: 10px; font-weight: 700; color: var(--mute); }
+.drum { height: 6px; border-radius: 3px; background: var(--panel2); overflow: hidden; margin-top: 8px; opacity: 0; }
+.drum.on { opacity: 1; }
+.drum i { display: block; height: 100%; width: 0; background: var(--bulb); }
+.stamp { position: fixed; left: 50%; top: 42%; z-index: 30; pointer-events: none; opacity: 0; transform: translate(-50%, -50%) rotate(-10deg) scale(2); font: 700 34px var(--fd); padding: 6px 20px; border: 5px solid; border-radius: 12px; white-space: nowrap; }
+.stamp.go { animation: stamp 1.6s cubic-bezier(.2,1.6,.4,1) forwards; }
+@keyframes stamp { 15% { opacity: 1; transform: translate(-50%, -50%) rotate(-10deg) scale(1); } 75% { opacity: 1; transform: translate(-50%, -50%) rotate(-10deg) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) rotate(-10deg) scale(.9); } }
+.stamp.ok { color: #22a055; } .stamp.no { color: #d83a2c; }
+html[data-theme="classic"] .stamp { background: #fff; box-shadow: 0 8px 0 rgba(0,0,0,.12); }
+html[data-theme="atlas"] .stamp { width: 140px; height: 140px; border-radius: 50%; padding: 0; display: grid; place-items: center; font-size: 22px; color: #f6ead0; background: radial-gradient(circle at 40% 35%, #c2412f, #7d1d12); border: 6px double rgba(246,234,208,.6); box-shadow: 0 4px 0 #4b120b; }
+html[data-theme="orbit"] .stamp { background: rgba(6,10,28,.85); text-shadow: 0 0 12px currentColor; box-shadow: 0 0 30px currentColor; letter-spacing: .1em; font-size: 26px; border-width: 2px; border-radius: 0; }
+html[data-theme="jetset"] .stamp { border-style: double; border-width: 7px; border-radius: 4px; background: rgba(18,22,28,.85); letter-spacing: .15em; font-size: 28px; }
+.studio-dim { position: fixed; inset: 0; z-index: 2; pointer-events: none; background: rgba(0,0,0,.45); opacity: 0; transition: opacity .5s; }
+body.suspense .studio-dim { opacity: 1; }
+body.suspense .stagecard { position: relative; z-index: 3; }
+.plus { position: fixed; left: 50%; top: 34%; z-index: 30; font: 700 40px var(--fd); color: #22a055; opacity: 0; pointer-events: none; text-shadow: 0 2px 0 #fff; }
+.plus.go { animation: plus 1.1s ease-out; }
+@keyframes plus { 25% { opacity: 1; transform: translate(-50%, -10px) scale(1.2); } 100% { opacity: 0; transform: translate(-50%, -70px); } }
 
-  .dot-demo { display: flex; align-items: center; gap: 14px; background: #dbeaf5; border-radius: 12px; padding: 14px; margin-bottom: 10px; }
-  .dot { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid #5b6474; flex: 0 0 auto; }
-  .dot.hot { background: #d6452a; border-color: rgba(60,30,20,0.6); }
-  .dot-demo p { margin: 0; font-size: 0.86rem; line-height: 1.45; }
 
-  .faq > div { padding: 10px 0; border-bottom: 1px solid var(--line); }
-  .faq > div:first-child { padding-top: 0; }
-  .faq > div:last-child { border-bottom: none; padding-bottom: 0; }
-  .faq h3 { margin: 0 0 4px; font-size: 1rem; }
-  .faq p { color: var(--muted); }
+/* ---------- gameplay pieces ---------- */
+.page > .card, .page > .row2 { margin-bottom: 12px; }
+.picker { position: relative; z-index: 5; }
+.sugg { position: absolute; left: 10px; right: 10px; top: calc(100% - 6px); z-index: 20; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 12px 30px rgba(0,0,0,.25); overflow-y: auto; overscroll-behavior: contain; max-height: 300px; display: none; }
+.sugg.up { top: auto; bottom: calc(100% - 6px); }
+.sugg .head { padding: 8px 14px; font-size: 12px; font-weight: 700; color: var(--mute); text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px solid var(--line); }
+.sugg em { font-style: normal; font-weight: 500; color: var(--mute); }
+html[data-theme="orbit"] .sugg { background: #0b1230; }
+.sugg.on { display: block; }
+.sugg button { display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 11px 14px; font-weight: 700; min-height: 44px; }
+.sugg button:last-child { border-bottom: 0; }
+.sugg button.hl { background: var(--panel2); color: var(--accent); }
+.sugg small { color: var(--mute); font-weight: 500; }
+.lh { margin: 0 0 10px; font: 700 18px var(--fd); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.lh small { font: 700 13px var(--fb); color: var(--mute); }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.row2 .btn + .btn { margin: 0; }
+.empty { color: var(--mute); text-align: center; padding: 6px 0; }
+.hintrow { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.hintrow:first-of-type { border-top: 0; }
+.hintrow .ic { width: 30px; text-align: center; font-size: 20px; }
+.hintrow .bd { flex: 1; font-size: 15px; }
+.hintrow .bd b { display: block; font-size: 12px; color: var(--mute); text-transform: uppercase; letter-spacing: .06em; }
+.hintrow .rv { border: 1px solid var(--accent); background: none; color: var(--accent); border-radius: 99px; padding: 6px 12px; font-weight: 700; min-height: 36px; }
+.hintrow .val { font-weight: 800; color: var(--accent); }
+.toast { position: fixed; left: 50%; top: calc(12px + var(--safe-t)); z-index: 60; transform: translate(-50%, -12px); opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; padding: 9px 16px; border-radius: 99px; background: var(--ink); color: var(--bg); font: 700 15px var(--fb); white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 8px 22px rgba(0,0,0,.25); }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+html[data-theme="atlas"] .toast { border-radius: 2px; background: #f6ead0; color: var(--ink); border: 2px solid #5a3d1e; font-family: var(--fd); }
+html[data-theme="orbit"] .toast { background: rgba(6,10,28,.92); color: var(--accent); border: 1px solid var(--accent); box-shadow: 0 0 18px rgba(94,241,255,.4); }
+html[data-theme="jetset"] .toast { border-radius: 3px; background: #0b0e12; color: var(--accent); font-family: var(--fd); text-transform: uppercase; font-size: 13px; letter-spacing: .06em; }
+.result { text-align: center; animation: swapIn .4s cubic-bezier(.2,1.3,.4,1); }
+.result .v { font: 700 14px var(--fb); color: var(--mute); text-transform: uppercase; letter-spacing: .08em; }
+.result .big { font: 700 30px/1.1 var(--fd); margin: 4px 0 6px; }
+.result .meta { color: var(--mute); margin: 0 0 12px; }
+.result.ok { border-color: #22a055; } .result.no { border-color: #d83a2c; }
+.result .art { margin: -2px auto 4px; width: 96px; height: 64px; }
+html[data-theme="orbit"] .result .big { text-shadow: 0 0 14px rgba(94,241,255,.6); }
+.pass { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; text-align: left; background: #f5f1e6; color: #12161c; border-radius: 6px; padding: 12px; margin: 6px 0 12px; position: relative; font-family: var(--fd); }
+.pass::before, .pass::after { content: ""; position: absolute; top: 50%; width: 16px; height: 16px; border-radius: 50%; background: var(--panel); transform: translateY(-50%); }
+.pass::before { left: -8px; } .pass::after { right: -8px; }
+.pass small { display: block; font-size: 11px; color: #6b6f75; letter-spacing: .08em; }
+.pass b { font-size: 28px; }
+.pass .to { text-align: right; }
+.pass .meta2 { grid-column: 1 / -1; display: flex; justify-content: space-between; border-top: 2px dashed #c9c3b3; padding-top: 8px; margin-top: 4px; font-size: 13px; }
+.hud { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; margin-bottom: 10px; }
+.hud .lives { display: flex; gap: 2px; font-size: 22px; }
+.hud .lives span.lost { filter: grayscale(1); opacity: .25; }
+.hud .lives span.break { animation: hbreak .9s ease-in forwards; }
+.hud .streak { font-size: 13px; font-weight: 800; color: var(--accent); min-height: 1em; }
+.hud .hr { text-align: right; min-width: 120px; font-size: 13px; color: var(--mute); font-weight: 700; }
+.hud .hr b { font: 700 22px var(--fd); color: var(--ink); }
+.hud .hr b.bump { display: inline-block; animation: bump .5s; }
+.prog { height: 9px; border-radius: 6px; background: var(--panel2); border: 1px solid var(--line); overflow: hidden; margin-top: 4px; }
+.prog i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .6s cubic-bezier(.2,1.2,.4,1); }
+html[data-theme="atlas"] .prog { border-radius: 0; } html[data-theme="atlas"] .prog i { background: repeating-linear-gradient(90deg, var(--accent) 0 6px, var(--accent-d) 6px 8px); }
+html[data-theme="orbit"] .prog i { box-shadow: 0 0 10px var(--accent); }
+html[data-theme="jetset"] .prog { border-radius: 0; } html[data-theme="jetset"] .prog i { background: repeating-linear-gradient(90deg, var(--accent) 0 9px, transparent 9px 11px); }
+.gbox.shake { animation: shake .45s; }
+.bit { position: fixed; z-index: 70; pointer-events: none; left: 0; top: 0; }
+.hurt { position: fixed; inset: 0; z-index: 65; pointer-events: none; background: radial-gradient(ellipse, transparent 45%, rgba(216,58,44,.5)); opacity: 0; }
+.hurt.go { animation: hurt .7s ease-out; }
+@keyframes hurt { 15% { opacity: 1; } }
 
-  .tip { font-size: 0.84rem; color: var(--muted); font-style: italic; margin-top: 10px; }
 
-  .part { display: flex; align-items: center; gap: 10px; margin: 40px 0 6px; padding: 14px 16px; border-radius: 16px; color: #fff; }
-  .part h2 { margin: 0; color: #fff; font-size: 1.45rem; }
-  .part p { margin: 2px 0 0; font-size: 0.85rem; opacity: 0.9; }
-  .part .big { font-size: 2rem; }
-  .part.hot { background: linear-gradient(135deg, #e4572e, #b2182b); }
-  .part.name { background: linear-gradient(135deg, #7c3aed, #4f46e5); }
-  .jump { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
-  .jump a { display: block; text-decoration: none; color: var(--ink); background: var(--panel); border: 2px solid var(--line); border-radius: 14px; padding: 12px; }
-  .jump a b { display: block; font-family: "Fredoka", sans-serif; font-size: 1.1rem; }
-  .jump a span { font-size: 0.82rem; color: var(--muted); line-height: 1.4; }
-  .heartrow { font-size: 1.4rem; letter-spacing: 2px; }
-  .show-demo { background: radial-gradient(ellipse at 50% -20%, #2c46a0 0%, #0e1738 58%, #070b1d 100%); border-radius: 14px; padding: 14px; color: #fff; margin: 4px 0 12px; box-shadow: inset 0 0 0 2px rgba(231,198,107,0.55); }
-  .show-demo .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .show-demo .o { background: linear-gradient(180deg, #213275, #0f1a45); border: 2px solid #c9a24b; border-radius: 10px; padding: 9px 10px; font-weight: 700; font-size: 0.86rem; }
-  .show-demo .o b { color: #ffd56b; }
-  .show-demo .o.sel { background: linear-gradient(180deg, #fbbf24, #d97706); color: #231300; }
-  .show-demo .o.sel b { color: #231300; }
-  .show-demo .q { text-align: center; color: #ffd56b; font-family: "Fredoka", sans-serif; margin-bottom: 8px; }
-  .show-demo .m { text-align: center; color: #d6deff; font-size: 0.85rem; font-weight: 700; margin-top: 10px; }
-  @media (max-width: 480px) { .jump { grid-template-columns: 1fr; } }
-  @media (max-width: 480px) {
-    .swatches, .modes, .controls { grid-template-columns: 1fr; }
-  }
+/* ================= LAYOUTS: phones, foldables, iPads and computers ================= */
+.stage, .side { display: contents; }
+.readout { display: none; }
+html.lay-tall .page { max-width: 680px; }
+html.lay-tall .gbox { max-width: 560px; }
+html.lay-tall .gstage { width: min(100%, 440px); }
+html.lay-split, html.lay-split body { height: 100%; overflow: hidden; }
+html.lay-split .page.screen.on { display: grid; height: 100vh; max-width: none; padding: 14px max(18px, env(safe-area-inset-right, 0px)) 14px max(18px, env(safe-area-inset-left, 0px)); gap: 10px 22px; }
+html.lay-split .stage { grid-area: stage; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; min-width: 0; gap: 8px; }
+html.lay-split .side { grid-area: side; display: block; min-height: 0; overflow-y: auto; padding: 2px 2px 8px; }
+html.lay-split .top { grid-area: top; } html.lay-split .info { grid-area: info; }
+html.lay-split .topbar { margin: 0; } html.lay-split .chips { margin: 0; } html.lay-split .hud { margin: 0; } html.lay-split .title { margin: 0; text-align: left; }
+html.lay-split .themes { justify-content: flex-start; }
+html.lay-split .stage > .gbox, html.lay-split .stage > .gstage { flex: 1 1 0; min-height: 0; width: auto; height: auto; aspect-ratio: 1; max-width: 100%; margin: 0; }
+html.lay-split .stage .thermo { width: min(100%, 420px); margin: 0; }
+html.lay-split .studio { height: 100%; width: 100%; margin: 0; grid-template-rows: minmax(0, 1fr); }
+html.lay-split .podium { height: 100%; min-height: 0; display: flex; align-items: center; justify-content: center; container-type: size; }
+html.lay-split .podium .gbox { width: min(100cqw, 100cqh); height: auto; aspect-ratio: 1; max-width: none; }
+html.lay-split .ladder { align-self: center; }
+html.lay-split .sugg { z-index: 30; }
+html.lay-split #s-type .stage { container-type: size; }
+html.lay-split #s-type .stage > .gbox { flex: none; width: min(100cqw, 100cqh); height: auto; }
+
+/* open sideways, iPads in landscape and computers: the globe on the left, everything else beside it */
+html.lay-wide .page.screen.on { grid-template-columns: minmax(0, 1.35fr) minmax(320px, 430px); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "stage top" "stage info" "stage side"; max-width: 1400px; margin: 0 auto; }
+html.lay-wide .readout { display: grid; }
+html.lay-wide .hot-stage { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; }
+html.lay-wide .hot-stage .readout { justify-self: stretch; }
+html.lay-wide .hot-stage .gbox { height: 100%; width: auto; aspect-ratio: 1; max-width: 100%; }
+
+/* half-folded like a laptop: the globe stands up top with a read-out and the scale beside it; you type below the crease */
+html.lay-lap .page.screen.on { gap: 0 16px; padding-top: 6px; padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: calc(var(--segA) - 6px) calc(var(--hinge) + 10px) auto minmax(0, 1fr); grid-template-areas: "stage stage" ". ." "top info" "side side"; }
+html.lay-lap .stage { flex-direction: row; gap: 26px; }
+html.lay-lap .stage > .gbox, html.lay-lap .stage > .gstage { flex: none; height: 100%; width: auto; }
+html.lay-lap .readout { display: grid; width: 220px; flex: none; }
+html.lay-lap .hot-stage .thermo { order: 3; width: 120px; display: flex; flex-direction: row-reverse; gap: 8px; align-items: stretch; height: 78%; }
+html.lay-lap .hot-stage .thermo .bar { width: 14px; height: auto; background: linear-gradient(0deg, #fef3c4, #fde49a, #fcca6e, #f9a95a, #ef7b3c, #d6452a, #b2182b, #7a0019); }
+html.lay-lap .hot-stage .thermo .lab { flex-direction: column-reverse; margin: 0; text-align: right; }
+html.lay-lap .info { align-self: center; padding-top: 6px; } html.lay-lap .top { padding-top: 6px; }
+html.lay-lap .side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 16px; align-content: start; padding-top: 8px; }
+html.lay-lap .side > * { grid-column: 1; }
+html.lay-lap #s-hot .side > .card:has(#glist) { grid-column: 2; grid-row: 1 / span 6; }
+html.lay-lap #s-show .side { display: block; } html.lay-lap #s-land .side { display: block; }
+html.lay-lap .dial, html.lay-lap #s-land .hint { display: none; }
+html.lay-lap #s-land.page.screen.on { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "info stage top" ". . ." "side side side"; }
+html.lay-lap #s-land .info { align-self: center; text-align: right; padding: 0; }
+html.lay-lap #s-land .title h1 { font-size: 40px; }
+html.lay-lap #s-land .top { align-self: center; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; justify-content: start; padding: 0; max-width: 260px; }
+html.lay-lap #s-land .side { padding-top: 10px; }
+html.lay-lap #s-land .stage { flex-direction: row; }
+html.lay-lap .studio { width: auto; }
+
+/* half-folded like a book: globe on the left page, the rest on the right */
+html.lay-book .page.screen.on { gap: 10px 0; grid-template-columns: calc(var(--segA) - max(18px, env(safe-area-inset-left, 0px))) calc(var(--hinge) + 30px) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "top . side" "info . side" "stage . side"; }
+html.lay-book .readout { display: grid; width: 100%; }
+html.lay-book .hot-stage { justify-content: flex-start; }
+html.lay-book .stage > .gbox, html.lay-book .stage > .gstage { flex: none; width: 100%; height: auto; }
+html.lay-book .studio { height: auto; } html.lay-book .podium { height: auto; } html.lay-book .podium .gbox { height: auto; width: 100%; }
+html.lay-book .ledger-h, html.lay-book .grow { grid-template-columns: 22px minmax(0, 1fr) auto !important; }
+html.lay-book .grow .st, html.lay-book .ledger-h span:last-child { display: none !important; }
+html.lay-book .grow .n::before { display: none; }
+
+/* ---------- read-out panel (big screens) ---------- */
+.readout { gap: 8px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); grid-template-columns: 1fr 1fr; align-content: center; }
+.readout .rh { grid-column: 1 / -1; font: 700 12px var(--fb); color: var(--mute); text-transform: uppercase; letter-spacing: .1em; }
+.readout .big { grid-column: 1 / -1; font: 700 34px/1 var(--fd); font-variant-numeric: tabular-nums; }
+.readout .big small { font-size: 15px; color: var(--mute); margin-left: 4px; }
+.readout .kv small { display: block; font-size: 11px; color: var(--mute); text-transform: uppercase; letter-spacing: .08em; }
+.readout .kv b { font: 700 17px var(--fd); }
+.readout .sig { grid-column: 1 / -1; height: 10px; border-radius: 6px; background: var(--panel2); overflow: hidden; }
+.readout .sig i { display: block; height: 100%; background: linear-gradient(90deg, #fcca6e, #ef7b3c, #b2182b); }
+html[data-theme="atlas"] .readout { border: 2px solid #b88a2e; outline: 1px solid #b88a2e; outline-offset: -6px; background: #f6ead0; }
+html[data-theme="atlas"] .readout .rh { font: 600 13px var(--fd); color: #9b2d1f; letter-spacing: .14em; }
+html[data-theme="atlas"] .readout .big { font-family: var(--fd); }
+html[data-theme="orbit"] .readout { background: rgba(3,8,24,.8); border-color: rgba(94,241,255,.45); box-shadow: inset 0 0 20px rgba(94,241,255,.12); font-family: var(--fd); }
+html[data-theme="orbit"] .readout .rh, html[data-theme="orbit"] .readout .big { color: var(--accent); text-shadow: 0 0 10px rgba(94,241,255,.5); }
+html[data-theme="orbit"] .readout .sig i { background: repeating-linear-gradient(90deg, var(--accent) 0 6px, transparent 6px 9px); }
+html[data-theme="jetset"] .readout { background: #0b0e12; border: 0; border-top: 3px solid var(--accent); border-radius: 3px; }
+html[data-theme="jetset"] .readout .rh, html[data-theme="jetset"] .readout .big { color: var(--accent); font-family: var(--fd); }
+html[data-theme="jetset"] .readout .sig i { background: repeating-linear-gradient(90deg, var(--accent) 0 8px, transparent 8px 10px); }
+
+/* ---------- themed guess lists: logbook, departures board, telemetry ---------- */
+.ledger-h { display: none; }
+html[data-theme="jetset"] .ledger-h, html[data-theme="orbit"] .ledger-h { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto 66px; gap: 10px; padding: 0 10px 4px; font: 700 10.5px var(--fd); color: var(--mute); letter-spacing: .1em; text-transform: uppercase; }
+html[data-theme="jetset"] .grow, html[data-theme="orbit"] .grow { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto 66px; gap: 10px; }
+.grow .st { font: 700 11px var(--fd); text-align: center; padding: 3px 0; border-radius: 3px; display: none; }
+html[data-theme="jetset"] .grow .st { display: block; background: #1c222b; color: var(--c, var(--accent)); letter-spacing: .08em; }
+html[data-theme="jetset"] .grow .n, html[data-theme="jetset"] .grow .k { font-family: var(--fd); letter-spacing: .04em; }
+html[data-theme="jetset"] .grow .n::before { content: attr(data-code) "  "; color: var(--mute); }
+html[data-theme="orbit"] .grow .st { display: block; background: none; color: var(--accent); text-align: left; letter-spacing: 1px; font-size: 12px; }
+html[data-theme="orbit"] .grow .n { font-family: var(--fd); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+html[data-theme="orbit"] .grow i { border-radius: 50%; box-shadow: 0 0 8px currentColor; }
+html[data-theme="atlas"] .grow .n::before { content: "Day " attr(data-day) " · "; font-family: var(--fb); font-style: italic; color: var(--mute); font-weight: 400; }
+html[data-theme="atlas"] .grow i { border-radius: 50% 40% 55% 45%; border: 0; transform: rotate(var(--r, 0deg)); }
+html[data-theme="atlas"] .grow .k { font-family: var(--fb); font-style: italic; }
+
+
+/* ---------- big screens: your themed collection of found countries ---------- */
+.coll { display: none; }
+html.lay-split .coll { display: block; margin-top: 12px; }
+.coll h3 { margin: 0 0 10px; font: 700 16px var(--fd); display: flex; justify-content: space-between; align-items: baseline; }
+.coll h3 small { font: 700 12px var(--fb); color: var(--mute); }
+.coll .items { display: flex; flex-wrap: wrap; gap: 8px; }
+.coll .empty { width: 100%; }
+.it { position: relative; display: grid; place-items: center; text-align: center; font: 700 11px/1.15 var(--fb); animation: swapIn .4s cubic-bezier(.2,1.4,.4,1); }
+.it.miss { opacity: .45; filter: grayscale(.8); }
+html[data-theme="classic"] .it { width: 74px; min-height: 52px; padding: 6px; border-radius: 14px; background: var(--c); color: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.15); transform: rotate(var(--r)); border: 3px solid #fff; outline: 1px solid var(--line); }
+html[data-theme="atlas"] .it { width: 70px; padding: 30px 2px 0; font-family: var(--fd); font-size: 11px; color: var(--ink); }
+html[data-theme="atlas"] .it::before { content: ""; position: absolute; top: 0; left: 50%; width: 30px; height: 30px; margin-left: -15px; border-radius: 50%; background: radial-gradient(circle at 38% 35%, #d2553f, #8e2416 65%, #5a120a); box-shadow: 0 2px 0 #4b120b, inset 0 0 0 4px rgba(255,220,200,.2); }
+html[data-theme="atlas"] .it::after { content: attr(data-i); position: absolute; top: 6px; left: 0; right: 0; color: #f6ead0; font: 700 11px var(--fd); }
+html[data-theme="atlas"] .it.miss::before { background: radial-gradient(circle at 38% 35%, #9a9a8a, #555 70%); }
+html[data-theme="orbit"] .it { width: 76px; padding: 6px 4px; border: 1px solid rgba(94,241,255,.5); border-radius: 4px; background: rgba(3,8,24,.7); color: var(--accent); font: 600 10.5px var(--fd); letter-spacing: .06em; text-transform: uppercase; box-shadow: inset 0 0 10px rgba(94,241,255,.15); }
+html[data-theme="orbit"] .it::before { content: "◉ " attr(data-code); display: block; font-size: 9px; color: var(--accent2); margin-bottom: 2px; }
+html[data-theme="jetset"] .it { width: 78px; height: 58px; padding: 4px; border: 3px double var(--c); border-radius: 50% / 40%; color: var(--c); font: 700 10px var(--fd); text-transform: uppercase; transform: rotate(var(--r)); }
+html[data-theme="jetset"] .it::before { content: attr(data-code); display: block; font-size: 14px; letter-spacing: .1em; }
+
+/* ---------- big-screen decoration ---------- */
+html:not(.lay-split) .bigdeco, html.lay-lap .bigdeco { display: none !important; }
+.gauges { position: absolute; left: 18px; bottom: 18px; display: flex; gap: 10px; opacity: .85; }
+.gauges .g { width: 56px; padding: 6px; border: 1px solid rgba(94,241,255,.4); border-radius: 6px; background: rgba(3,8,24,.6); font: 600 8.5px "Orbitron", sans-serif; color: #5ef1ff; letter-spacing: .08em; text-align: center; }
+.gauges .g i { display: block; height: 46px; margin: 4px auto 3px; width: 10px; border-radius: 3px; background: linear-gradient(0deg, #5ef1ff var(--v), rgba(94,241,255,.12) var(--v)); animation: gauge 3.2s ease-in-out infinite alternate; }
+.gauges .g:nth-child(2) i { animation-duration: 2.3s; } .gauges .g:nth-child(3) i { animation-duration: 4.1s; }
+@keyframes gauge { from { --v: 30%; } to { --v: 85%; } }
+@property --v { syntax: "<percentage>"; inherits: false; initial-value: 50%; }
+.dboard { position: absolute; left: 18px; bottom: 16px; display: flex; gap: 2px; }
+.dboard span { width: 20px; padding: 5px 0; text-align: center; background: #0b0e12; color: #ffcc33; font: 700 14px "Chivo Mono", monospace; border-radius: 2px; position: relative; animation: flip .6s cubic-bezier(.3,1.4,.5,1) both; }
+.dboard span::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(0,0,0,.85); }
+.dboard span.gap { background: none; width: 8px; }
+html.lay-lap .bigdeco { display: none; }
+
+
+/* ---------- landing traveller, close-call shimmer, cancelled board ---------- */
+.pins { z-index: 3; }
+#s-hot.close .thermo .bar { animation: barpulse .9s ease-in-out infinite; transform-origin: right center; }
+@keyframes barpulse { 50% { box-shadow: 0 0 14px rgba(255,90,30,.85); transform: scaleY(1.35); } }
+.cancel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; display: grid; gap: 4px; padding: 10px 12px; background: #0b0e12; border: 2px solid #ffcc33; border-radius: 4px; box-shadow: 0 10px 30px rgba(0,0,0,.6); animation: swapIn .3s; }
+.cancel div { display: flex; gap: 3px; justify-content: center; }
+.cancel span { width: 1.1em; padding: 4px 0; text-align: center; background: #1c222b; color: #ff6b4a; font: 700 20px "Chivo Mono", monospace; border-radius: 2px; position: relative; animation: flip .5s cubic-bezier(.3,1.4,.5,1) both; }
+.cancel span::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(0,0,0,.8); }
+
+.screen { display: none; } .screen.on { display: block; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---------- real-game extras: notes, sharing, countdown, stats, magnifier ---------- */
+.note { margin: 8px 0 0; font-size: 13px; color: var(--mute); }
+.note.warn { color: var(--accent); font-weight: 700; }
+.modes .mode span { min-height: 2.6em; }
+.statrow.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.result .statrow { margin: 6px 0 12px; padding: 10px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.btn.share { background: #2f9e58; box-shadow: 0 4px 0 #1f7a41; color: #fff; }
+html[data-theme="atlas"] .btn.share { background: #4f7a2a; box-shadow: 0 4px 0 #34531a; }
+html[data-theme="orbit"] .btn.share { background: #4ade80; color: #04130a; box-shadow: 0 0 18px rgba(74,222,128,.45); }
+html[data-theme="jetset"] .btn.share { background: #4ade80; color: #0b0e12; box-shadow: none; }
+.sharemsg { min-height: 1.2em; margin: 6px 0 4px; font-size: 13px; color: var(--mute); }
+.cdl { margin: 6px 0 0; font-size: 13px; color: var(--mute); }
+.cd { font: 700 30px var(--fd); font-variant-numeric: tabular-nums; letter-spacing: .04em; margin: 0 0 12px; }
+html[data-theme="orbit"] .cd { color: var(--accent); text-shadow: 0 0 12px rgba(94,241,255,.5); }
+html[data-theme="jetset"] .cd { color: var(--accent); }
+:where(button.grow) { width: 100%; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.grow.pending .n { opacity: .65; }
+.statspage { max-width: 640px; margin: 0 auto; display: grid; gap: 12px; }
+.sth { margin: 0 0 10px; font: 700 26px var(--fd); }
+#statsBody .statrow { margin: 14px 0 4px; }
+.dist { display: flex; align-items: center; gap: 8px; margin: 5px 0; font-size: 13px; }
+.dist .lb { width: 46px; color: var(--mute); font-weight: 700; text-align: right; }
+.dist .bar { background: var(--accent); color: var(--on-accent); border-radius: 4px; padding: 2px 8px; text-align: right; font-weight: 800; min-width: 26px; }
+.dist .bar.zero { background: var(--panel2); color: var(--mute); }
+.modal-back { position: fixed; inset: 0; z-index: 70; display: none; place-items: center; padding: 16px; background: rgba(0,0,0,.5); }
+.modal-back.on { display: grid; animation: swapIn .25s; }
+.modal { width: min(360px, 100%); text-align: center; position: relative; }
+.modal canvas { width: 100%; aspect-ratio: 1; border-radius: calc(var(--r) - 4px); display: block; }
+html[data-theme="atlas"] .modal canvas { border: 2px solid #5a3d1e; }
+html[data-theme="orbit"] .modal canvas { border-radius: 50%; box-shadow: 0 0 24px rgba(94,241,255,.35); }
+.modal h2 { margin: 12px 0 2px; font: 700 24px var(--fd); }
+.modal p { margin: 0 0 12px; color: var(--mute); }
+.mclose { position: absolute; top: 6px; right: 6px; z-index: 2; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font-size: 20px; line-height: 1; }
+
+/* the stats screen is a single centred column on every layout (on a book-style fold it stays on the left page) */
+html.lay-split #s-stats.page.screen.on { display: block; height: auto; min-height: 100vh; overflow-y: auto; }
+html.lay-split #s-stats .topbar { max-width: 640px; margin: 0 auto 12px; }
+html.lay-book #s-stats .topbar, html.lay-book #s-stats .statspage { max-width: calc(var(--segA) - 36px); margin-left: 0; }
+html.lay-lap #s-stats .statspage { max-width: 760px; }
+
+/* ================= HOW TO PLAY: the guide wears the same four looks as the game ================= */
+body { overflow-x: clip; }
+.hp-top { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: space-between; padding: calc(8px + var(--safe-t)) max(14px, env(safe-area-inset-right, 0px)) 8px max(14px, env(safe-area-inset-left, 0px)); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.hp-back { font-weight: 800; color: var(--ink); text-decoration: none; padding: 8px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel); white-space: nowrap; }
+.hp-top .themes { justify-content: flex-end; }
+.hp { position: relative; z-index: 1; max-width: 980px; margin: 0 auto; padding: 8px max(16px, env(safe-area-inset-right, 0px)) calc(40px + var(--safe-b)) max(16px, env(safe-area-inset-left, 0px)); }
+.hp a { color: var(--accent); }
+.hp-hero { text-align: center; padding: 18px 0 6px; }
+.hp-hero h1 { margin: 0; font: 700 46px/1 var(--fd); }
+.hp-hero h1 span { color: var(--accent); }
+html[data-theme="atlas"] .hp-hero h1 { font-weight: 900; letter-spacing: .06em; }
+html[data-theme="orbit"] .hp-hero h1 { font-weight: 800; letter-spacing: .14em; font-size: 38px; text-shadow: 0 0 18px rgba(94,241,255,.6); }
+html[data-theme="orbit"] .hp-hero h1 span { color: var(--accent2); }
+html[data-theme="jetset"] .hp-hero h1 { display: inline-flex; gap: 3px; font-size: 30px; }
+.hp-lede { max-width: 560px; margin: 8px auto 14px; color: var(--mute); font-size: 17px; }
+.hp-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0 0 16px; }
+.hp-nav a, .chipbtn, .hp-chips button { padding: 7px 12px; border-radius: 99px; background: var(--panel); border: 1px solid var(--line); color: var(--ink); font-weight: 700; font-size: 14px; text-decoration: none; min-height: 36px; display: inline-flex; align-items: center; }
+html[data-theme="atlas"] .hp-nav a, html[data-theme="atlas"] .chipbtn, html[data-theme="atlas"] .hp-chips button { border-radius: 2px; font-family: var(--fd); }
+html[data-theme="jetset"] .hp-nav a, html[data-theme="jetset"] .chipbtn, html[data-theme="jetset"] .hp-chips button { border-radius: 3px; text-transform: uppercase; font-family: var(--fd); font-size: 12px; letter-spacing: .06em; }
+.hp-two, .hp-three, .hp-four { display: grid; gap: 10px; }
+.hp-two { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.hp-three { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.hp-four { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-top: 10px; }
+.hp .card b { display: block; font: 700 18px var(--fd); margin-bottom: 4px; }
+.hp .card p { margin: 0; color: var(--ink); }
+.hp-game { text-decoration: none; color: var(--ink) !important; text-align: left; transition: transform .2s; }
+.hp-game:hover { transform: translateY(-2px); }
+.hp-game span { color: var(--mute); }
+.hp-sec { scroll-margin-top: 112px; padding-top: 26px; }
+.hp-sec h2 { font: 700 32px/1.1 var(--fd); margin: 0 0 6px; }
+.hp-sec h3 { font: 700 21px var(--fd); margin: 24px 0 8px; }
+html[data-theme="orbit"] .hp-sec h2 { color: var(--accent); text-shadow: 0 0 14px rgba(94,241,255,.45); letter-spacing: .06em; font-size: 26px; }
+html[data-theme="jetset"] .hp-sec h2 { text-transform: uppercase; letter-spacing: .06em; font-size: 26px; color: var(--accent); }
+html[data-theme="atlas"] .hp-sec h2 { letter-spacing: .04em; border-bottom: 2px solid var(--line); padding-bottom: 6px; }
+.hp-intro { font-size: 17px; margin: 0 0 12px; }
+.hp-small { font-size: 14px; color: var(--mute); margin: 8px 0 0; }
+.hp-tip { border-left: 4px solid var(--accent); padding: 8px 12px; background: var(--panel2); border-radius: 0 8px 8px 0; }
+.hp-steps { padding-left: 22px; margin: 0; display: grid; gap: 8px; }
+.hp-steps li::marker { font-weight: 800; color: var(--accent); }
+.hp-tips { padding-left: 20px; display: grid; gap: 6px; margin: 0; }
+.hp-tips b, .hp-steps b { display: inline !important; font: inherit !important; font-weight: 800 !important; }
+
+/* demos */
+.hp-demo-h, .hp-theatre-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hp-demo h3, .hp-theatre h3 { margin: 0; }
+.hp-demo-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 10px; }
+@media (min-width: 720px) { .hp-demo-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; } }
+.hp-globe { position: relative; width: 100%; max-width: 420px; margin: 0 auto; }
+.hp-globe.sm { max-width: 260px; margin: 8px auto; }
+.hp-globe canvas { display: block; width: 100%; aspect-ratio: 1; touch-action: none; cursor: grab; }
+.hp-say { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); padding: 6px 12px; border-radius: 99px; background: var(--panel); border: 1px solid var(--line); font-weight: 800; font-size: 14px; white-space: nowrap; opacity: 0; transition: opacity .25s; pointer-events: none; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+.hp-say.on { opacity: 1; }
+html[data-theme="orbit"] .hp-say { color: var(--accent); background: rgba(6,10,28,.9); border-color: var(--accent); }
+html[data-theme="jetset"] .hp-say { color: var(--accent); background: #0b0e12; border-radius: 3px; text-transform: uppercase; font-family: var(--fd); font-size: 12px; }
+html[data-theme="atlas"] .hp-say { border-radius: 2px; border: 2px solid #5a3d1e; font-family: var(--fd); }
+.hp-picks { display: flex; flex-wrap: wrap; gap: 6px; }
+.hp-picks button { padding: 8px 12px; border-radius: 99px; border: 2px solid var(--accent); background: var(--panel); color: var(--ink); font-weight: 800; min-height: 40px; }
+.hp-picks button:disabled { opacity: .4; border-color: var(--line); }
+.hp-picks button.next { background: var(--accent); color: var(--on-accent); }
+.hp-list-h { display: flex; justify-content: space-between; align-items: baseline; margin: 12px 0 0; font: 700 18px var(--fd); }
+.hp-list-h small { font: 700 13px var(--fb); color: var(--mute); }
+
+.hp-heat-bar { position: relative; height: 18px; border-radius: 9px; margin: 6px 0 4px; }
+.hp-heat-bar i { position: absolute; top: -5px; width: 6px; height: 28px; border-radius: 3px; background: var(--ink); transform: translateX(-50%); box-shadow: 0 0 0 2px var(--panel); }
+html[data-theme="jetset"] .hp-heat-bar { border-radius: 0; }
+.hp-heat input { width: 100%; accent-color: var(--accent); margin: 8px 0; }
+.hp-heat-out { display: flex; align-items: center; gap: 12px; }
+.hp-heat-out b { display: block; font: 700 22px var(--fd) !important; margin: 0 !important; }
+.hp-heat-out div span { color: var(--mute); font-weight: 700; }
+.hp-sw { width: 46px; height: 46px; border-radius: 10px; border: 1px solid rgba(0,0,0,.2); flex: none; }
+html[data-theme="atlas"] .hp-sw { border-radius: 50% 40% 55% 45%; border: 0; }
+html[data-theme="orbit"] .hp-sw { border-radius: 50%; box-shadow: 0 0 14px currentColor; }
+.hp-status { margin-left: auto; font: 700 14px var(--fd); padding: 4px 10px; border-radius: 6px; background: var(--panel2); white-space: nowrap; }
+html[data-theme="jetset"] .hp-status { background: #0b0e12; color: var(--c, var(--accent)); letter-spacing: .08em; }
+html[data-theme="orbit"] .hp-status { color: var(--accent); background: none; letter-spacing: 2px; }
+.hp-close { display: flex; gap: 14px; align-items: center; margin-top: 10px; }
+.hp-close canvas { width: 120px; height: 120px; flex: none; }
+
+.hp-hints-h { display: flex; justify-content: space-between; align-items: center; font-weight: 800; margin-bottom: 6px; }
+.hp-step { display: flex; align-items: center; gap: 10px; }
+.hp-step button { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); font-size: 20px; font-weight: 800; }
+.hp-step b { min-width: 2ch; text-align: center; font: 700 22px var(--fd) !important; margin: 0 !important; }
+.hp-hints .hintrow .bd b { font: 700 12px var(--fb) !important; color: var(--mute); }
+.hintrow.unlock { animation: swapIn .4s; }
+
+.hp-tiny { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-items: center; }
+@media (min-width: 640px) { .hp-tiny { grid-template-columns: 260px minmax(0, 1fr); } .hp-tiny .hp-globe.sm { margin: 0; } }
+.hp-tiny p + p { margin-top: 8px !important; }
+
+.hp-tries { margin-top: 14px; align-items: start; }
+.hp-type { position: relative; }
+.hp-sug { display: grid; gap: 4px; margin-top: 6px; }
+.hp-sug button { text-align: left; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); border-radius: 8px; padding: 9px 12px; font-weight: 700; min-height: 40px; }
+.hp-res { margin-top: 8px; text-align: center; min-height: 10px; }
+.hp-res .v { font: 700 13px var(--fb); text-transform: uppercase; letter-spacing: .08em; color: var(--mute); }
+.hp-res .big { font: 700 26px var(--fd); }
+.hp-res.ok .v { color: #22a055; } .hp-res.no .v { color: #d83a2c; }
+.hp-globe .stamp { position: absolute; top: 50%; font-size: 26px; }
+
+.hp-theatre .hp-globe { max-width: 380px; margin: 8px auto; }
+.hp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.hp-chips button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.hp-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 6px 0 0; }
+.hp-dl dt { font-weight: 800; color: var(--mute); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; padding-top: 2px; }
+.hp-dl dd { margin: 0; }
+.hp-look { text-align: left; border: 2px solid var(--line); cursor: pointer; }
+.hp-look.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.hp-look .sw { height: 54px; border-radius: 8px; margin-bottom: 8px; }
+.hp-look small { color: var(--mute); display: block; margin-top: 6px; font-weight: 700; }
+
+.hp-devs { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.hp-dev { margin: 0; }
+.hp-dev figcaption { font-size: 14px; color: var(--mute); margin-top: 8px; }
+.hp-dev figcaption b { display: block; color: var(--ink); font: 700 16px var(--fd); }
+.dv { margin: 0 auto; border: 3px solid var(--ink); border-radius: 16px; padding: 7px; display: flex; flex-direction: column; gap: 5px; background: var(--panel); }
+.dv i { display: block; border-radius: 4px; background: var(--panel2); border: 1px solid var(--line); height: 10px; }
+.dv i.s { width: 60%; }
+.dv i.g { border-radius: 50%; aspect-ratio: 1; height: auto; width: 74%; margin: 2px auto; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--accent) 25%, #fff), color-mix(in srgb, var(--accent) 55%, #000)); border: 0; }
+.dv i.r { height: 22px; background: color-mix(in srgb, var(--accent) 25%, var(--panel)); }
+.dv.phone { width: 74px; height: 140px; }
+.dv.tab { width: 112px; height: 150px; border-radius: 12px; }
+.dv.book { width: 150px; height: 112px; flex-direction: row; gap: 0; padding: 6px; }
+.dv.book .half { flex: 1; display: flex; flex-direction: column; gap: 5px; justify-content: center; padding: 0 5px; }
+.dv.book .half + .half { border-left: 3px dashed var(--mute); }
+.dv.lap { width: 112px; height: 150px; gap: 0; padding: 6px; }
+.dv.lap .half { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.dv.lap .half + .half { border-top: 3px dashed var(--mute); gap: 5px; padding-top: 6px; }
+.dv.lap .half i.g { width: 52%; }
+.dv.wide { width: 170px; height: 108px; flex-direction: row; border-radius: 10px; }
+.dv.wide .col { flex: 1; display: flex; flex-direction: column; gap: 5px; justify-content: center; }
+.dv.wide .col i.g { width: 64%; }
+
+.hp-share { display: grid; gap: 12px; margin-top: 10px; }
+@media (min-width: 640px) { .hp-share { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } }
+.hp-share pre { margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--panel2); border: 1px dashed var(--line); font: 600 14px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
+.hp-play { margin: 22px auto 0; max-width: 320px; text-decoration: none; }
+.hp a.btn { color: var(--on-accent); }
+.hp a.btn.ghost { color: var(--ink); }
 </style>
 </head>
 <body>
-<div class="wrap">
+<div id="deco"></div><div hidden><div id="ring"></div><div id="orbiter"></div></div>
+<header class="hp-top">
+  <a class="hp-back" href="index.html">← Back to Globle</a>
+  <div class="themes" id="themes"></div>
+</header>
 
-  <a class="back" href="javascript:window.close()">← Close this tab</a>
-  <h1>🌍 How to Play Glob<span>le</span></h1>
-  <p class="sub">Two games, one spinning globe, and all 197 countries of the world. Pick your game on the start screen.</p>
-
-  <div class="jump">
-    <a href="#hot"><b>🔥 Hot &amp; Cold</b><span>A mystery country is hiding. The colours tell you if you're getting warmer.</span></a>
-    <a href="#name"><b>📍 Name it</b><span>A country lights up purple. Can you name it before your hearts run out?</span></a>
-  </div>
-
-  <div class="part hot" id="hot"><span class="big">🔥</span><div><h2>Hot &amp; Cold</h2><p>Find the mystery country using nothing but colours.</p></div></div>
-
-  <h2>🎯 The basics</h2>
-  <div class="card">
-    <ol class="steps">
-      <li><strong>Guess any country.</strong> Type its name, or tap it right on the globe. Anywhere is fine for your first guess. It's just a starting point.</li>
-      <li><strong>Read the colour.</strong> Your guess lights up on the globe. Pale yellow means you're miles off. Deep red means you're right next door.</li>
-      <li><strong>Check the distance.</strong> Your guesses are listed from closest to furthest, with the exact distance in km.</li>
-      <li><strong>Close in.</strong> Use the colours to steer your next guess, getting warmer each time.</li>
-      <li><strong>Find it!</strong> Guess the mystery country and it turns <span style="color:var(--green);font-weight:700">green</span>. Cue confetti. 🎉</li>
-    </ol>
-    <p class="tip">There's no guess limit. Take as many as you need. Fewer is just more impressive.</p>
-  </div>
-
-  <h2>🌡️ Reading the colours</h2>
-  <div class="card">
-    <div class="scale"></div>
-    <div class="scale-labels"><span>🧊 Far away</span><span>Bordering 🔥</span></div>
-    <div class="swatches">
-      <div class="sw"><i style="background:#fef3c4"></i><div><b>Freezing</b><span>15,000+ km away</span></div></div>
-      <div class="sw"><i style="background:#fcca6e"></i><div><b>Cool</b><span>around 6,000 km</span></div></div>
-      <div class="sw"><i style="background:#ef7b3c"></i><div><b>Warm</b><span>around 2,000 km</span></div></div>
-      <div class="sw"><i style="background:#d6452a"></i><div><b>Hot</b><span>around 1,000 km</span></div></div>
-      <div class="sw"><i style="background:#7a0019"></i><div><b>Scorching</b><span>shares a border</span></div></div>
-      <div class="sw"><i style="background:#2f9e58"></i><div><b>Found it!</b><span>the mystery country</span></div></div>
+<main class="hp">
+  <section class="hp-hero">
+    <h1 id="logo"></h1>
+    <p class="hp-lede">How to play, in four looks. Tap a theme above and this whole guide changes with it, just like the game.</p>
+    <nav class="hp-nav" aria-label="Sections">
+      <a href="#hot">🔥 Hot &amp; Cold</a><a href="#name">📍 Name it</a><a href="#looks">🎨 Themes</a><a href="#devices">📱 Your device</a><a href="#stats">🏅 Stats</a>
+    </nav>
+    <div class="hp-two">
+      <a class="card hp-game" href="#hot"><b>🔥 Hot &amp; Cold</b><span>A mystery country is hiding. The colours tell you if you're getting warmer.</span></a>
+      <a class="card hp-game" href="#name"><b>📍 Name it</b><span>A country lights up. Can you name it before your hearts run out?</span></a>
     </div>
-    <p class="tip">Countries you haven't guessed stay plain grey. The lighter grey bits (like Greenland, Puerto Rico or Antarctica) aren't among the 197, so they can't be guessed.</p>
-  </div>
+  </section>
 
-  <h2>📏 How distance works</h2>
-  <div class="card">
-    <p>Distance is measured from the <em>closest edge of one country to the closest edge of the other</em>, not centre to centre. Any country that shares a border with the answer shows as <strong>Bordering</strong> (0 km), the hottest possible colour.</p>
-    <p>Here's a round where the answer was <strong>Peru</strong>:</p>
-    <div class="example">
-      <div class="row"><i style="background:#feecb0"></i><span class="n">Japan</span><span class="k">13,639 km</span><span class="t">🧊 freezing</span></div>
-      <div class="row"><i style="background:#f4934b"></i><span class="n">United States</span><span class="k">2,819 km</span><span class="t">warming up</span></div>
-      <div class="row"><i style="background:#d6452a"></i><span class="n">Panama</span><span class="k">854 km</span><span class="t">🔥 hot</span></div>
-      <div class="row"><i style="background:#7a0019"></i><span class="n">Brazil</span><span class="k">Bordering</span><span class="t">🔥🔥 right there</span></div>
-      <div class="row win"><i style="background:#2f9e58"></i><span class="n">Peru</span><span class="k">🎯 Found</span><span class="t">🎉</span></div>
-    </div>
-    <p><strong>Watch out for overseas territories.</strong> A country's far-flung islands and territories count as part of it. France owns French Guiana in South America, so France "borders" Brazil. Spain's cities in North Africa mean Spain borders Morocco. Use this to your advantage, or get delightfully confused by it.</p>
-  </div>
+  <!-- ================= HOT & COLD ================= -->
+  <section id="hot" class="hp-sec">
+    <h2>🔥 Hot &amp; Cold</h2>
+    <p class="hp-intro">Find the mystery country using nothing but colours. There's no guess limit: take as many as you need, fewer is just more impressive.</p>
 
-  <h2>🎮 Daily or Unlimited</h2>
-  <div class="modes">
-    <div class="mode">
-      <div class="ico">📅</div>
-      <h3>Daily</h3>
-      <p>One mystery country per day, the same one for everyone. Compare scores with friends. It resets at midnight and every country comes up once before any repeat.</p>
-    </div>
-    <div class="mode">
-      <div class="ico">♾️</div>
-      <h3>Unlimited</h3>
-      <p>A fresh random country every round. Play as many as you like, perfect for practice or a long train ride.</p>
-    </div>
-  </div>
-  <p class="tip">Leave halfway through? Both modes remember where you were, so tap Play to pick up right where you left off.</p>
-
-  <h2>💡 Playing with hints</h2>
-  <div class="card">
-    <p>Choose <strong>With hints</strong> on the start screen and you can unlock up to three hints as you go. Each one opens after a certain number of guesses, and you decide whether to actually reveal it.</p>
-    <div class="hint"><div class="ico">🌎</div><div class="txt"><b>Continent <span class="pill">after 3 guesses</span></b>Which continent the mystery country is on.</div></div>
-    <div class="hint"><div class="ico">🧭</div><div class="txt"><b>Direction <span class="pill">after 6 guesses</span></b>A compass arrow from your closest guess towards the answer, like "head ↘️ South-East". It updates every time you get closer.</div></div>
-    <div class="hint"><div class="ico">🔤</div><div class="txt"><b>First letter <span class="pill">after 10 guesses</span></b>The first letter of the country's name. The last resort for stubborn ones.</div></div>
-    <p class="tip">Want bragging rights? Your stats count how many games you've won without using a single hint.</p>
-  </div>
-
-  <h2>🔍 Tiny countries</h2>
-  <div class="card">
-    <div class="dot-demo">
-      <span class="dot"></span><span class="dot hot"></span>
-      <p>Some countries are too small to tap on a globe, like Vatican City, Tuvalu and Singapore. They get a little <strong>dot</strong> instead. White dots haven't been guessed yet, and coloured dots have.</p>
-    </div>
-    <p>Tap any dot (or any country) and a <strong>magnifier</strong> pops up with a close-up of it and its name. Hit <em>Guess</em> to lock it in, or <em>Close</em> if you were just having a nosy look.</p>
-  </div>
-
-  <h2>🧠 Hot &amp; Cold tips</h2>
-  <div class="card">
-    <p><strong>Open big.</strong> Start with a large, central country like Russia, Brazil, China or Australia. A big country gives you a much more useful first reading.</p>
-    <p><strong>Triangulate.</strong> Two guesses with similar distances on opposite sides narrow it down fast. The answer is somewhere in between.</p>
-    <p><strong>Bordering means neighbour.</strong> If something turns deep red, the answer touches it. List its neighbours and work through them.</p>
-    <p><strong>Remember the islands.</strong> If you're stuck with red all around an ocean, the answer might be an island nation. Check for dots.</p>
-  </div>
-
-
-  <div class="part name" id="name"><span class="big">📍</span><div><h2>Name it</h2><p>A country lights up. You name it. Simple… right?</p></div></div>
-
-  <h2>🎯 How it works</h2>
-  <div class="card">
-    <ol class="steps">
-      <li><strong>Pick your settings.</strong> Choose how many countries you need to find (5, 10, 20, 30 or 50) and how many lives you get (1 to 5 hearts).</li>
-      <li><strong>A country lights up <span style="color:#7c3aed">purple</span>.</strong> The globe spins over and zooms in on it. Tiny countries get a pulsing purple ring so you can't miss them.</li>
-      <li><strong>Name it!</strong> Get it right and it turns green, you score +1 and a burst of confetti goes off.</li>
-      <li><strong>Get it wrong and a heart breaks.</strong> 💔 The real answer is revealed and you move on to the next country.</li>
-      <li><strong>Win</strong> by finding all your countries before your hearts run out. Lose every heart and it's game over.</li>
-    </ol>
-    <p class="tip">Your map fills up as you play: soft green for the ones you nailed, soft red for the ones that got away.</p>
-  </div>
-
-  <h2>⌨️ Type it or 🎤 Game show?</h2>
-  <div class="modes">
-    <div class="mode">
-      <div class="ico">⌨️</div>
-      <h3>Type it</h3>
-      <p>Start typing and the list filters down as you go, or tap the box to scroll through all 197 countries and pick one. Totally stumped? Hit <strong>No idea</strong> to skip, though it still costs a heart.</p>
-    </div>
-    <div class="mode">
-      <div class="ico">🎤</div>
-      <h3>Game show</h3>
-      <p>Four options, and they're sneaky. Most of them are the country's actual neighbours. Pick one, confirm your final answer and sweat through the drumroll.</p>
-    </div>
-  </div>
-
-  <h2>🎤 Is that your final answer?</h2>
-  <div class="card">
-    <div class="show-demo">
-      <div class="q">Question 4</div>
-      <div class="opts">
-        <div class="o"><b>A:</b> Austria</div>
-        <div class="o sel"><b>B:</b> Switzerland</div>
-        <div class="o"><b>C:</b> Liechtenstein</div>
-        <div class="o"><b>D:</b> Slovenia</div>
+    <div class="card hp-demo">
+      <div class="hp-demo-h"><h3>Try a round</h3><button class="chipbtn" id="demoReset">Start again</button></div>
+      <p class="hp-small">The mystery country is <b>Peru</b> (don't tell anyone). Tap the guesses in order and watch <span data-x="traveller"></span> carry each one to the globe.</p>
+      <div class="hp-demo-grid">
+        <div class="hp-globe"><canvas id="gDemo" aria-label="Demo globe"></canvas><div class="hp-say" id="demoSay"></div></div>
+        <div>
+          <div class="hp-picks" id="demoPicks"></div>
+          <div class="hp-list-h"><span data-x="list"></span><small id="demoClosest"></small></div>
+          <div class="glist" id="demoList"><div class="empty">No guesses yet.</div></div>
+        </div>
       </div>
-      <div class="m">Switzerland… is that your final answer?</div>
     </div>
-    <ol class="steps">
-      <li><strong>Tap an answer.</strong> It lights up gold. Changed your mind? Tap <em>Let me think</em> or just pick another.</li>
-      <li><strong>Lock it in</strong> with <em>Final answer!</em> The other options fade, the spotlights go wild and the drumroll starts…</li>
-      <li><strong>The big reveal.</strong> Green flashes and a big <span style="color:var(--green);font-weight:700">CORRECT!</span> stamp if you're right. If you're wrong, your pick turns red and the right one lights up green.</li>
+
+    <h3>🎯 The basics</h3>
+    <ol class="hp-steps">
+      <li><b>Guess any country.</b> Type its name, or tap it right on the globe and press <i>Guess</i>. Anywhere is fine for your first guess.</li>
+      <li><b>Watch it travel.</b> <span data-x="travellerCap"></span> heads from your last guess to the new one, and the country colours in when it arrives.</li>
+      <li><b>Read the colour.</b> Pale means you're miles off. Deep red means you're right next door.</li>
+      <li><b>Check the distance.</b> Your <span data-x="listLower"></span> lists every guess from closest to furthest, with the exact distance. Tap one to fly the globe back to it.</li>
+      <li><b>Find it!</b> The mystery country turns green and <span data-x="winShort"></span>.</li>
     </ol>
-    <p class="tip">On a keyboard? Press A–D (or 1–4) to choose and Enter to lock it in.</p>
-  </div>
 
-  <h2>❤️ Hearts, streaks &amp; stars</h2>
-  <div class="card">
-    <p><span class="heartrow">❤️❤️💔</span><br>Every wrong answer breaks a heart. Lose them all and the globe fades to grey. Game over.</p>
-    <p><strong>🔥 Streaks:</strong> get 3 or more right in a row and a flame counter appears. Your best run is saved in your stats.</p>
-    <p><strong>⭐ Stars:</strong> win without losing a single heart for 3 stars. Lose a few and you'll get 2 or 1 stars.</p>
-  </div>
+    <h3>🌡️ Reading the colours</h3>
+    <div class="card hp-heat">
+      <div class="hp-heat-bar" id="heatBar"><i id="heatMark"></i></div>
+      <input type="range" id="heatIn" min="0" max="15000" step="50" value="2000" aria-label="Distance in km">
+      <div class="hp-heat-out"><span class="hp-sw" id="heatSw"></span><div><b id="heatKm"></b><span id="heatWord"></span></div><span class="hp-status" id="heatStatus"></span></div>
+      <p class="hp-small">Drag to see how a guess at that distance would look. Countries you haven't guessed stay plain. Places like Greenland, Puerto Rico or Antarctica aren't among the 197 countries, so they can't be guessed.</p>
+    </div>
+    <div class="card hp-close">
+      <canvas id="gClose" aria-label="A globe glowing at its edge"></canvas>
+      <div><b>Getting close?</b><p>Once any guess is within 500 km, the globe's edge starts to glow and the colour scale pulses. You're nearly there.</p></div>
+    </div>
 
-  <h2>📊 Stats &amp; streaks</h2>
-  <div class="card">
-    <p>Tap 📊 any time to see your stats. There are three tabs: <strong>Daily</strong>, <strong>Unlimited</strong> and <strong>Name it</strong>.</p>
-    <p><strong>Hot &amp; Cold</strong> tracks games played, win rate, average and fewest guesses, and a chart of how many guesses you usually need.<br>
-    <strong>Daily streak:</strong> solve the daily country on consecutive days to keep it alive. Miss a day or give up and it's back to zero.<br>
-    <strong>Unlimited streak:</strong> win rounds in a row without giving up.</p>
-    <p><strong>Name it</strong> tracks games played, win rate, perfect games, accuracy, your best run and how many countries you've identified in total.</p>
-    <p>When you win a Hot &amp; Cold round, tap <strong>Share result</strong> to copy a spoiler-free summary like this one to send to friends:</p>
-    <p style="background:var(--panel2);border-radius:10px;padding:10px 12px;font-family:ui-monospace,Menlo,monospace;font-size:0.85rem;line-height:1.5">🌍 Globle Daily · 8 Oct 2026<br>Found it in 6 guesses · no hints<br>🟨🟨🟧🟥🟥🟩</p>
-    <p class="tip">Stats are saved on your device, so they won't follow you to a different phone or browser.</p>
-  </div>
+    <h3>📏 How distance works</h3>
+    <p>Distance is measured from the closest edge of one country to the closest edge of the other, not centre to centre. A country that shares a border with the answer shows as <b>Bordering</b> (0 km), the hottest colour there is.</p>
+    <p class="hp-tip"><b>Watch out for overseas territories.</b> A country's far-flung islands count as part of it. France owns French Guiana, so France "borders" Brazil. Spain's North African cities mean Spain borders Morocco.</p>
 
-  <h2>🕹️ Controls</h2>
-  <div class="controls">
-    <div class="ctl"><span class="ico">👆</span><b>Drag</b> <span>to spin the globe. Flick it for a spin.</span></div>
-    <div class="ctl"><span class="ico">🤏</span><b>Pinch, scroll or +/−</b> <span>to zoom in and out.</span></div>
-    <div class="ctl"><span class="ico">⌨️</span><b>Type a name</b> <span>to filter the list, or tap the empty box to scroll through all 197 countries.</span></div>
-    <div class="ctl"><span class="ico">🎯</span><b>Tap a country or dot</b> <span>to open the magnifier and guess it (Hot &amp; Cold only).</span></div>
-    <div class="ctl"><span class="ico">📋</span><b>Tap a guess in the list</b> <span>to spin the globe back to it (Hot &amp; Cold).</span></div>
-    <div class="ctl"><span class="ico">🏠</span><b>Menu / Quit</b> <span>to go back to the start screen any time.</span></div>
-  </div>
+    <h3>🎮 Daily or Unlimited</h3>
+    <div class="hp-two">
+      <div class="card"><b>📅 Daily</b><p>One mystery country a day, the same for everyone. It changes at midnight and every country comes up once before any repeats. When you finish, a countdown shows when the next one arrives.</p></div>
+      <div class="card"><b>♾️ Unlimited</b><p>A fresh random country every round. Play as many as you like.</p></div>
+    </div>
+    <p class="hp-small">Leave halfway through? Both modes remember exactly where you were. Press Play to pick up where you left off.</p>
 
-  <h2>❓ Quick questions</h2>
-  <div class="card faq">
-    <div>
-      <h3>Which countries are in the game?</h3>
-      <p>All 197: the 193 UN members, plus Vatican City and Palestine, plus Taiwan and Kosovo, which govern themselves independently. Territories like Greenland, Puerto Rico and Hong Kong aren't separate answers.</p>
+    <h3>💡 Hints</h3>
+    <div class="card hp-hints">
+      <div class="hp-hints-h"><span>Guesses made</span><div class="hp-step"><button id="hintMinus" aria-label="Fewer">−</button><b id="hintN">0</b><button id="hintPlus" aria-label="More">+</button></div></div>
+      <div id="hintRows"></div>
     </div>
-    <div>
-      <h3>It doesn't recognise the name I typed</h3>
-      <p>Most common names work, like "USA", "UK", "Holland", "Burma", "Ivory Coast", "DRC" and "Czech Republic". If you're unsure, start typing and choose from the suggestions.</p>
-    </div>
-    <div>
-      <h3>Why is a country far away showing as "Bordering"?</h3>
-      <p>It probably owns a territory near the answer. France, the UK, the Netherlands, the US and Denmark all have far-flung bits.</p>
-    </div>
-    <div>
-      <h3>Why can't I tap countries in Name it?</h3>
-      <p>Because tapping shows a country's name, and that would be cheating! 😉 You can still spin and zoom the globe to get a better look.</p>
-    </div>
-    <div>
-      <h3>Are tiny countries in Name it too?</h3>
-      <p>Yes, all 197 are fair game, from Russia to Vatican City. Small ones get a pulsing purple ring so you can spot them.</p>
-    </div>
-    <div>
-      <h3>Can I replay today's daily?</h3>
-      <p>Each daily can only be played once, but you can check your result anytime. Want more? Unlimited has you covered.</p>
-    </div>
-  </div>
+    <p class="hp-small">Choose <b>With hints</b> before you start. Each hint unlocks after a number of guesses, and you decide whether to reveal it. A game keeps the hint setting it started with. Your stats count wins with no hints at all.</p>
 
-  <p class="tip" style="margin-top:24px;text-align:center">Happy hunting, explorer. Mind your hearts, and trust your gut. 🌍</p>
+    <h3>🔍 Tiny countries</h3>
+    <div class="card hp-tiny">
+      <div class="hp-globe sm"><canvas id="gTiny" aria-label="Globe with tiny-country dots"></canvas></div>
+      <div><p>Some countries are too small to tap, like Vatican City, Tuvalu and Singapore, so they get a dot. Plain dots haven't been guessed yet; coloured ones have.</p><p><b>Tap any dot or country</b> (try one here) and a magnifier pops up with a close-up and its name. Press <i>Guess</i> to lock it in.</p></div>
+    </div>
 
-</div>
+    <h3>🧠 Tips</h3>
+    <ul class="hp-tips">
+      <li><b>Open big.</b> Start with a large, central country like Russia, Brazil, China or Australia.</li>
+      <li><b>Triangulate.</b> Two guesses with similar distances on opposite sides narrow it down fast.</li>
+      <li><b>Bordering means neighbour.</b> Deep red? List its neighbours and work through them.</li>
+      <li><b>Remember the islands.</b> Red all round an ocean? Check the dots.</li>
+    </ul>
+  </section>
+
+  <!-- ================= NAME IT ================= -->
+  <section id="name" class="hp-sec">
+    <h2>📍 Name it</h2>
+    <p class="hp-intro">A country lights up in <span data-x="targetCol"></span>. You name it. Simple… right?</p>
+    <ol class="hp-steps">
+      <li><b>Pick your settings.</b> How many countries to find (5, 10, 20, 30 or 50) and how many lives (1 to 5 hearts).</li>
+      <li><b>A country lights up.</b> <span data-x="travellerCap"></span> flies over and the globe zooms in. Tiny countries get a pulsing ring so you can't miss them.</li>
+      <li><b>Name it!</b> Right, and it turns green and you score. Wrong, and a heart breaks and the real answer is shown.</li>
+      <li><b>Win</b> by finding all your countries before your hearts run out.</li>
+    </ol>
+
+    <div class="hp-two hp-tries">
+      <div class="card hp-demo">
+        <div class="hp-demo-h"><h3>⌨️ Type it</h3><button class="chipbtn" id="typeAgain">Another</button></div>
+        <div class="hp-globe sm"><canvas id="gType" aria-label="Highlighted country"></canvas></div>
+        <div class="picker hp-type"><div class="guessrow"><input id="typeIn" placeholder="Which country is this?" autocomplete="off" spellcheck="false"><button class="btn" id="typeGo">Answer</button></div><div class="hp-sug" id="typeSug"></div></div>
+        <div class="hp-res" id="typeRes"></div>
+        <p class="hp-small">Start typing and the list narrows down, or tap the box in the game to scroll all 197. Stumped? <i>No idea</i> skips, but it still costs a heart.</p>
+      </div>
+      <div class="card hp-demo bulbs">
+        <div class="hp-demo-h"><h3>🎤 Game show</h3><button class="chipbtn" id="showAgain">Again</button></div>
+        <div class="hp-globe sm"><canvas id="gShowD" aria-label="Lit-up country"></canvas><div class="hp-stamp" id="showStamp"></div></div>
+        <div class="opts" id="showOpts"></div>
+        <div class="confirm" id="showConfirm"><button class="btn ghost" id="showThink">Let me think</button><button class="btn" id="showFinal">Final answer!</button></div>
+        <div class="msg" id="showMsg">Pick your answer</div>
+        <div class="drum" id="showDrum"><i></i></div>
+      </div>
+    </div>
+    <p class="hp-small">The game show's wrong answers are sneaky: most are the country's real neighbours. On a keyboard, press A–D (or 1–4) to choose and Enter to lock it in.</p>
+
+    <h3>❤️ Hearts, streaks &amp; stars</h3>
+    <div class="hp-three">
+      <div class="card"><b>💔 Hearts</b><p>Every wrong answer breaks one. Lose them all and <span data-x="loseShort"></span>.</p></div>
+      <div class="card"><b>🔥 Streaks</b><p>Three or more right in a row and your run shows above the globe.</p></div>
+      <div class="card"><b>⭐ Stars</b><p>Win without losing a heart for ⭐⭐⭐, with at least half left for ⭐⭐, otherwise ⭐.</p></div>
+    </div>
+  </section>
+
+  <!-- ================= THEMES ================= -->
+  <section id="looks" class="hp-sec">
+    <h2>🎨 Four looks</h2>
+    <p class="hp-intro">Same game, four costumes. Pick one on the start screen (or up top here). Every look has its own traveller, sounds-without-sound and celebrations.</p>
+    <div class="card hp-theatre">
+      <div class="hp-theatre-h"><h3>Theme theatre: <span data-x="name"></span></h3><div class="hp-chips" id="theatreBtns"><button data-play="journey">✈ Journey</button><button data-play="arrive">🔔 Arrival</button><button data-play="win">🏆 Win</button><button data-play="lose">💔 Lose</button></div></div>
+      <div class="hp-globe"><canvas id="gTheatre" aria-label="Theme theatre globe"></canvas></div>
+      <dl class="hp-dl">
+        <dt>Traveller</dt><dd data-x="travellerLong"></dd>
+        <dt>Arriving</dt><dd data-x="arrive"></dd>
+        <dt>Winning</dt><dd data-x="win"></dd>
+        <dt>Losing</dt><dd data-x="lose"></dd>
+        <dt>On the globe</dt><dd data-x="atmos"></dd>
+        <dt>Your collection</dt><dd data-x="coll"></dd>
+      </dl>
+    </div>
+    <div class="hp-four" id="lookCards"></div>
+    <p class="hp-small">The globe shows real day and night, so the dark side is wherever it's night right now. If your device is set to reduce motion, the animations step aside and the game simply updates.</p>
+  </section>
+
+  <!-- ================= DEVICES ================= -->
+  <section id="devices" class="hp-sec">
+    <h2>📱 On your device</h2>
+    <p class="hp-intro">Globle rearranges itself to fit what you're holding.</p>
+    <div class="hp-devs">
+      <figure class="hp-dev"><div class="dv phone"><i class="g"></i><i class="b"></i><i class="b"></i><i class="b s"></i></div><figcaption><b>Phone</b>Everything in one column: globe on top, answers below.</figcaption></figure>
+      <figure class="hp-dev"><div class="dv book"><div class="half"><i class="g"></i></div><div class="half"><i class="b"></i><i class="b"></i><i class="b s"></i></div></div><figcaption><b>Folding phone, open like a book</b>The globe gets one page, your answers and <span data-x="listLower"></span> the other, split at the crease.</figcaption></figure>
+      <figure class="hp-dev"><div class="dv lap"><div class="half"><i class="g"></i></div><div class="half row"><i class="b"></i><i class="b"></i></div></div><figcaption><b>Folding phone, half-open like a laptop</b>The globe sits on the top half; you type and tap on the bottom half.</figcaption></figure>
+      <figure class="hp-dev"><div class="dv tab"><i class="g"></i><i class="b"></i><i class="b"></i></div><figcaption><b>iPad upright</b>A bigger globe and roomier cards in one column.</figcaption></figure>
+      <figure class="hp-dev"><div class="dv wide"><div class="col"><i class="r"></i><i class="g"></i></div><div class="col"><i class="b"></i><i class="b"></i><i class="b s"></i></div></div><figcaption><b>iPad sideways or a computer</b>The globe sits beside everything else, with a live read-out panel, your collection and <span data-x="bigDeco"></span>.</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- ================= STATS ================= -->
+  <section id="stats" class="hp-sec">
+    <h2>🏅 Stats &amp; sharing</h2>
+    <div class="hp-two">
+      <div class="card"><b>📊 Your stats</b><p>Tap ▥ in any game. Hot &amp; Cold tracks games played, win rate, streaks, average guesses and wins with no hints, separately for Daily and Unlimited. Name it tracks wins, perfect games, accuracy and your best run.</p></div>
+      <div class="card"><b>🔥 Daily streaks</b><p>Solve the daily on consecutive days to build a streak. Miss a day, or give up, and it starts again.</p></div>
+    </div>
+    <div class="card hp-share">
+      <div><b>📋 Share result</b><p>When you finish, share a spoiler-free grid of how you got there. Each square is a guess: 🟨 far, 🟧 closer, 🟥 within 1,500 km, 🟩 found it.</p></div>
+      <pre id="shareEg">🌍 Globle Daily · 2 Dec 2026
+Found it in 5 guesses · no hints
+🟨🟧🟥🟥🟩</pre>
+    </div>
+    <p class="hp-small">Stats, progress and your collection are kept on this device only.</p>
+    <a class="btn hp-play" href="index.html">Play Globle</a>
+  </section>
+</main>
+
+<!-- magnifier for the tiny-countries demo -->
+<div class="modal-back" id="magModal" role="dialog" aria-modal="true" aria-labelledby="magName"><div class="modal card"><button class="mclose" data-close aria-label="Close">×</button><canvas id="magCanvas"></canvas><h2 id="magName"></h2><p id="magSub"></p><button class="btn" data-close>Got it</button></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script src="globle-data.js"></script>
+<script>
+const DATA = window.GLOBLE_DATA;
+const CN = DATA.countries.map(c => [c.iso, c.name, c.lp, c.cont, c.tiny, c.area, c.alias || []]);
+const DIST = DATA.dist;
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const NAME = {}, LP = {}; CN.forEach(([iso, n, lp]) => { NAME[iso] = n; LP[iso] = lp; });
+
+// ---------- map ----------
+// Three copies of the map: light for the zoomed-out globe, medium and full detail as you zoom in.
+// Territories that aren't one of the countries (f.iso null) are drawn as plain land.
+function prepFeatures(topo, useExtra) {
+  const feats = topojson.feature(topo, topo.objects[Object.keys(topo.objects)[0]]).features;
+  if (useExtra) feats.forEach(f => { if (DATA.extra[f.properties.iso]) f.geometry = DATA.extra[f.properties.iso]; });
+  const out = feats.filter(f => f.geometry);
+  out.forEach(f => {
+    const g = f.geometry, polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
+    // d3 draws on a sphere: a ring wound the wrong way means "everything except this shape", so flip those
+    polys.forEach(p => { if (d3.geoArea({ type: "Polygon", coordinates: p }) > 2 * Math.PI) p.forEach(r => r.reverse()); });
+    f.iso = f.properties.kind === "c" ? f.properties.iso : null; f.oname = f.properties.name;
+    f.cen = d3.geoCentroid(f); let r = 0;
+    polys.forEach(p => p[0].forEach(pt => { const d = d3.geoDistance(f.cen, pt); if (d > r) r = d; })); f.rad = r;
+  });
+  return out;
+}
+const FEAT_HI = prepFeatures(DATA.topo, true), FEAT_MID = prepFeatures(DATA.topoMid, false), FEAT_LO = prepFeatures(DATA.topoLo, false);
+// the light map does the background work (sea routes, land masks); the drawn detail follows the zoom
+const FEATS = FEAT_LO;
+const featSet = z => z < 1.5 ? FEAT_LO : z < 2.6 ? FEAT_MID : FEAT_HI;
+const FEAT_BY = {}; FEAT_HI.forEach(f => { if (f.iso) FEAT_BY[f.iso] = f; });
+const BY_SET = new Map([FEAT_LO, FEAT_MID, FEAT_HI].map(set => { const m = {}; set.forEach(f => { if (f.iso) m[f.iso] = f; }); return [set, m]; }));
+// a country's shape at the detail the globe is currently drawn at (tiny ones only exist in full detail)
+const featAt = (iso, z) => BY_SET.get(featSet(z))[iso] || FEAT_BY[iso];
+// largest single polygon per country, for framing it on screen and for the magnifier
+const MAIN_POLY = {};
+for (const iso in FEAT_BY) {
+  const g = FEAT_BY[iso].geometry, polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
+  let best = null, ba = -1; polys.forEach(p => { const a = d3.geoArea({ type: "Polygon", coordinates: p }); if (a > ba) { ba = a; best = p; } });
+  MAIN_POLY[iso] = { type: "Feature", geometry: { type: "Polygon", coordinates: best } };
+}
+const HEAT = [[0, "#7a0019"], [400, "#b2182b"], [1000, "#d6452a"], [2000, "#ef7b3c"], [3500, "#f9a95a"], [6000, "#fcca6e"], [10000, "#fde49a"], [15000, "#fef3c4"]];
+const heat = d => { for (let i = 1; i < HEAT.length; i++) if (d <= HEAT[i][0]) return d3.interpolateLab(HEAT[i - 1][1], HEAT[i][1])((d - HEAT[i - 1][0]) / (HEAT[i][0] - HEAT[i - 1][0])); return HEAT[HEAT.length - 1][1]; };
+const km = (a, b) => Math.round(d3.geoDistance(LP[a], LP[b]) * 6371);
+
+// ---------- themes ----------
+const THEMES = {
+  classic: { name: "Classic", sw: "linear-gradient(135deg,#f4f1ea 50%,#e4572e 50%)", tag: "How well do you know the world?",
+    g: { o: ["#f1f9ff", "#a8d0ea"], land: "#c9cdd3", st: "rgba(255,255,255,.95)", lw: .6, grat: "rgba(50,100,140,.12)", rim: "rgba(40,80,110,.35)", rimW: 1.2, target: "#7c3aed", ok: "#2f9e58" },
+    thermo: ["❄ Far away", "Bordering 🔥"], stamp: ["CORRECT!", "WRONG!"] },
+  atlas: { name: "Atlas", sw: "linear-gradient(135deg,#ecdcb8 50%,#9b2d1f 50%)", tag: "Chart the known world",
+    g: { o: ["#dfe3c8", "#a3b393"], land: "#ead6a6", st: "#7a5a33", lw: .55, grat: "rgba(90,60,30,.28)", rim: "#5a3d1e", rimW: 2.4, target: "#9b2d1f", ok: "#4f7a2a" },
+    thermo: ["Frozen seas", "Burning sands"], stamp: ["TRUE", "FALSE"] },
+  orbit: { name: "Orbit", sw: "linear-gradient(135deg,#060a1c 50%,#5ef1ff 50%)", tag: "Mission control, find that country",
+    g: { o: ["#1a3a7a", "#050b24"], land: "#2c4c8c", st: "rgba(140,210,255,.6)", lw: .5, grat: "rgba(94,241,255,.12)", rim: "rgba(94,241,255,.9)", rimW: 1.6, glow: "rgba(94,241,255,.55)", target: "#ff5edb", ok: "#4ade80" },
+    thermo: ["Weak signal", "Lock on"], stamp: ["CONFIRMED", "NEGATIVE"] },
+  jetset: { name: "Jet set", sw: "linear-gradient(135deg,#12161c 50%,#ffcc33 50%)", tag: "Now boarding: every country on Earth",
+    g: { o: ["#2a4766", "#13233a"], land: "#e2dccb", st: "#13233a", lw: .6, grat: "rgba(255,204,51,.14)", rim: "#ffcc33", rimW: 2, target: "#ff6b4a", ok: "#4ade80" },
+    thermo: ["Long haul", "Next door"], stamp: ["CLEARED", "DENIED"] }
+};
+let theme = "classic";
+try { const t = localStorage.getItem("globle.theme"); if (THEMES[t]) theme = t; } catch (e) {}
+
+// backdrops: built once per theme switch, then only CSS loops run
+const SVG = {
+  cloud: `<svg viewBox="0 0 140 60"><path d="M20 50 a18 18 0 0 1 8-34 a26 26 0 0 1 48-6 a20 20 0 0 1 34 12 a16 16 0 0 1 10 28 Z" fill="#fff" stroke="#e4dfd3" stroke-width="2"/></svg>`,
+  plane: `<svg width="34" height="34" viewBox="0 0 24 24" style="transform:rotate(90deg)"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" fill="var(--accent)" stroke="var(--ink)" stroke-width=".8"/></svg>`,
+  rose: c => `<svg viewBox="-50 -50 100 100"><g fill="none" stroke="${c}" stroke-width=".8"><circle r="46"/><circle r="40"/>${Array.from({ length: 32 }, (_, i) => `<line x1="0" y1="-40" x2="0" y2="${i % 4 ? -37 : -34}" transform="rotate(${i * 11.25})"/>`).join("")}</g><g fill="${c}"><path d="M0-36 L5 0 L0 36 L-5 0Z"/><path d="M-36 0 L0-5 L36 0 L0 5Z" opacity=".7"/><path d="M0-22 L3 0 L0 22 L-3 0Z" transform="rotate(45)" opacity=".5"/><path d="M0-22 L3 0 L0 22 L-3 0Z" transform="rotate(-45)" opacity=".5"/></g><text y="-41" text-anchor="middle" font-size="8" font-family="Cinzel" fill="${c}">N</text></svg>`,
+  serpent: `<svg viewBox="0 0 150 60"><path d="M5 45 q15 -30 30 0 q15 30 30 0 q15 -30 30 0 q10 20 25 5 l12 -10 l-4 14 l10 2 l-14 4 q-14 14 -30 -6" fill="#3f6b55" stroke="#2a3d2b" stroke-width="2"/><circle cx="128" cy="38" r="2" fill="#f6ead0"/><path d="M0 52 q12 -6 24 0 t24 0 t24 0 t24 0 t24 0 t24 0" stroke="#5a3d1e" stroke-width="1.5" fill="none" opacity=".6"/></svg>`,
+  ship: `<svg width="34" height="34" viewBox="0 0 34 34"><path d="M4 22 h26 l-4 6 h-18z" fill="#6b4423" stroke="#3b2a17"/><path d="M17 4 v18 M17 5 l10 14 h-10z M17 7 l-8 12 h8z" fill="#f6ead0" stroke="#3b2a17"/><path d="M17 4 l5 2 l-5 2" fill="#9b2d1f"/></svg>`,
+  sat: `<svg width="40" height="24" viewBox="0 0 40 24"><rect x="1" y="7" width="12" height="10" fill="#1d4e89" stroke="#5ef1ff"/><rect x="27" y="7" width="12" height="10" fill="#1d4e89" stroke="#5ef1ff"/><rect x="14" y="5" width="12" height="14" rx="2" fill="#cfd8ff" stroke="#5ef1ff"/><circle cx="20" cy="12" r="2.5" fill="#ff5edb"/></svg>`,
+  jet: `<svg width="60" height="30" viewBox="0 0 60 30"><path d="M0 15 H26" stroke="rgba(255,255,255,.5)" stroke-width="3" stroke-dasharray="3 3"/><g transform="translate(44 15) rotate(90)"><path d="M10 6v-2l-6-4V-6a1.2 1.2 0 0 0-2.4 0V0l-6 4v2l6-2V9l-1.6 1.2V11.5l2.8-.8 2.8.8V10.2L3.2 9V4z" fill="#ffcc33" stroke="#0b0e12" stroke-width=".6"/></g></svg>`
+};
+function stars(n, size) { let s = ""; for (let i = 0; i < n; i++) s += `${(Math.random() * 100).toFixed(1)}vw ${(Math.random() * 100).toFixed(1)}vh 0 ${size}px rgba(255,255,255,${(.4 + Math.random() * .6).toFixed(2)}),`; return s.slice(0, -1); }
+function buildDeco() {
+  const d = $("deco"), ring = $("ring"), orb = $("orbiter");
+  if (theme === "classic") {
+    d.innerHTML = [[12, 70, 0], [38, 95, -40], [70, 80, -18]].map(([top, dur, delay]) => `<div class="cloud" style="top:${top}%;animation-duration:${dur}s;animation-delay:${delay}s">${SVG.cloud}</div>`).join("");
+    ring.innerHTML = `<svg viewBox="0 0 100 100" style="width:100%;height:100%"><circle cx="50" cy="50" r="48" fill="none" stroke="var(--line)" stroke-width=".6" stroke-dasharray="1.5 2.5"/></svg>`;
+    orb.innerHTML = `<div>${SVG.plane}</div>`; orb.style.animationDuration = "16s";
+  } else if (theme === "atlas") {
+    const lines = Array.from({ length: 16 }, (_, i) => `<line x1="50" y1="50" x2="${50 + 80 * Math.cos(i * Math.PI / 8)}" y2="${50 + 80 * Math.sin(i * Math.PI / 8)}"/>`).join("");
+    d.innerHTML = `<svg class="rhumb" viewBox="0 0 100 100" preserveAspectRatio="none"><g stroke="#7a5a33" stroke-width=".15">${lines}</g></svg><div class="rose-corner">${SVG.rose("#5a3d1e")}</div><div class="serpent">${SVG.serpent}</div>`;
+    ring.innerHTML = `<div style="position:absolute;inset:0;opacity:.35;animation:spin 90s linear infinite">${SVG.rose("#5a3d1e")}</div><svg viewBox="0 0 100 100" style="position:absolute;inset:0"><circle cx="50" cy="50" r="46.5" fill="none" stroke="#b88a2e" stroke-width="2.4"/><circle cx="50" cy="50" r="46.5" fill="none" stroke="#7a5a33" stroke-width=".5" stroke-dasharray=".6 2.3"/><rect x="48" y="-1" width="4" height="7" fill="#b88a2e" stroke="#5a3d1e" stroke-width=".4"/><rect x="48" y="94" width="4" height="7" fill="#b88a2e" stroke="#5a3d1e" stroke-width=".4"/></svg>`;
+    orb.innerHTML = `<div>${SVG.ship}</div>`; orb.style.animationDuration = "30s";
+  } else if (theme === "orbit") {
+    d.innerHTML = `<div class="stars" style="box-shadow:${stars(90, .6)}"></div><div class="stars b" style="box-shadow:${stars(40, 1)}"></div><div class="shoot"></div>`;
+    ring.innerHTML = `<div style="position:absolute;inset:3%;border-radius:50%;box-shadow:0 0 40px 6px rgba(94,241,255,.35), inset 0 0 30px rgba(94,241,255,.25)"></div><svg viewBox="0 0 100 100" style="position:absolute;inset:0"><ellipse cx="50" cy="50" rx="49" ry="49" fill="none" stroke="rgba(177,140,255,.35)" stroke-width=".4" stroke-dasharray="2 2"/></svg>`;
+    orb.innerHTML = `<div>${SVG.sat}</div>`; orb.style.animationDuration = "12s";
+  } else {
+    d.innerHTML = `<svg class="arcs" viewBox="0 0 400 800" preserveAspectRatio="none"><g fill="none" stroke="#ffcc33" stroke-width="1.2"><path d="M-20 200 Q 200 40 420 260"/><path d="M-20 560 Q 160 380 420 520"/><path d="M60 820 Q 220 600 420 700"/></g></svg>`;
+    ring.innerHTML = `<svg viewBox="0 0 100 100" style="position:absolute;inset:0"><circle cx="50" cy="50" r="48" fill="none" stroke="#ffcc33" stroke-width=".5" stroke-dasharray="3 2"/>${Array.from({ length: 24 }, (_, i) => `<line x1="50" y1="1" x2="50" y2="${i % 6 ? 3 : 5}" stroke="#ffcc33" stroke-width=".5" transform="rotate(${i * 15} 50 50)"/>`).join("")}</svg>`;
+    orb.innerHTML = `<div style="transform:translate(-50%,-6px)">${SVG.jet}</div>`; orb.style.animationDuration = "14s";
+  }
+}
+function bigDeco() {
+  if (theme === "orbit") return `<div class="bigdeco gauges">${["O2", "FUEL", "SIG"].map(t => `<div class="g"><i></i>${t}</div>`).join("")}</div>`;
+  if (theme === "jetset") return `<div class="bigdeco dboard">${[..."NOW BOARDING"].map((c, i) => c === " " ? `<span class="gap"></span>` : `<span style="animation-delay:${i * 60}ms">${c}</span>`).join("")}</div>`;
+  return "";
+}
+
+
+// the new look spreads out from the tapped chip
+
+
+// ---------- globe renderer: redraws only when the view or colours change ----------
+const GLOBES = {};
+function makeGlobe(id, opts) {
+  const cv = $(id), ctx = cv.getContext("2d"), proj = d3.geoOrthographic().clipAngle(90).precision(1);
+  const g = Object.assign({ id, cv, ctx, proj, path: d3.geoPath(proj, ctx), rot: [0, -12], zoom: 1, colors: {}, dirty: true, size: 0, moving: false, visible: () => cv.offsetParent !== null }, opts);
+  GLOBES[id] = g; return g;
+}
+const GRAT = d3.geoGraticule10();
+function draw(g) {
+  const r = g.cv.getBoundingClientRect(); if (!r.width) return;
+  const dpr = Math.min(devicePixelRatio || 1, 2), S = Math.round(r.width);
+  if (g.size !== S) { g.size = S; g.cv.width = S * dpr; g.cv.height = S * dpr; }
+  const P = THEMES[theme].g, ctx = g.ctx, R = (S / 2 - 6) * g.zoom;
+  g.proj.scale(R).translate([S / 2, S / 2]).rotate([g.rot[0], g.rot[1], 0]);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, S, S);
+  const grd = ctx.createRadialGradient(S / 2 - R * .35, S / 2 - R * .4, R * .05, S / 2, S / 2, R); grd.addColorStop(0, P.o[0]); grd.addColorStop(1, P.o[1]);
+  ctx.beginPath(); g.path({ type: "Sphere" }); ctx.fillStyle = grd; ctx.fill();
+  ctx.beginPath(); g.path(GRAT); ctx.strokeStyle = P.grat; ctx.lineWidth = .7; ctx.stroke();
+  const ctr = [-g.rot[0], -g.rot[1]], lim = Math.min(Math.PI / 2, Math.asin(Math.min(1, S * .75 / R))) + .02, groups = new Map();
+  const set = g.id === "hero" ? FEAT_LO : featSet(g.zoom);
+  for (const f of set) {
+    if (d3.geoDistance(f.cen, ctr) - f.rad > lim) continue;
+    const col = g.colors[f.iso] || P.land; let a = groups.get(col); if (!a) groups.set(col, a = []); a.push(f);
+  }
+  groups.forEach((list, col) => { ctx.beginPath(); list.forEach(f => g.path(f)); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = col === P.land ? P.st : "rgba(30,20,10,.55)"; ctx.lineWidth = col === P.land ? P.lw : .9; ctx.stroke(); });
+  // a country colouring in belongs to the map itself, so it sits under the night shade, satellites and arrival touches
+  (g.fx || []).forEach(f => f.under && f.draw(ctx, performance.now()));
+  drawAtmos(g, ctx, ctr, performance.now());
+  // tiny countries are dots, so they can be seen and tapped; uncoloured ones take the theme's land colour
+  (g.dots || []).forEach(([lp, col]) => { if (d3.geoDistance(lp, ctr) > 1.5) return; const p = g.proj(lp); ctx.beginPath(); ctx.arc(p[0], p[1], Math.min(9, 4.2 + g.zoom * .3), 0, Math.PI * 2); ctx.fillStyle = col || P.land; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = col ? "rgba(30,20,10,.6)" : P.st; ctx.stroke(); });
+  drawRing(g, ctx, performance.now());
+  if (theme === "orbit") drawSats(g, ctx, performance.now());
+  (g.fx || []).forEach(f => !f.under && f.draw(ctx, performance.now()));
+  ctx.beginPath(); g.path({ type: "Sphere" }); ctx.strokeStyle = P.rim; ctx.lineWidth = P.rimW; ctx.stroke();
+  if (g.heat) {
+    // close call: a warm glow hugging the globe's own edge, so it grows and slides away with zoom
+    const pulse = reduce ? .7 : .55 + .45 * Math.sin(performance.now() / 220);
+    ctx.save(); ctx.beginPath(); ctx.arc(S / 2, S / 2, R + 1.5, 0, Math.PI * 2);
+    ctx.shadowColor = "rgba(255,110,30," + (.9 * pulse) + ")"; ctx.shadowBlur = 10;
+    ctx.strokeStyle = "rgba(255,130,40," + (.75 * pulse) + ")"; ctx.lineWidth = 2.5; ctx.stroke(); ctx.restore();
+  }
+  if (g.after) g.after(g);
+  g.dirty = false;
+}
+// your trail of guesses: a paper-plane path, a ship's course, flight arcs or a satellite track
+const ROUTE = {
+  classic: { col: "rgba(29,36,51,.7)", dash: [4, 5], w: 1.6, icon: "✈", ic: "#1d2433" },
+  atlas: { col: "rgba(90,61,30,.85)", dash: [2, 4], w: 2, icon: "⛵", ic: "#3b2a17" },
+  orbit: { col: "rgba(94,241,255,.85)", dash: [], w: 1.4, icon: "🛰", ic: "#5ef1ff", glow: true },
+  jetset: { col: "rgba(255,204,51,.9)", dash: [6, 5], w: 2, icon: "✈", ic: "#ffcc33" }
+};
+function drawRoute(g, ctx, ctr) {
+  const R = ROUTE[theme], pts = g.route;
+  ctx.save(); ctx.setLineDash(R.dash); ctx.lineWidth = R.w; ctx.strokeStyle = R.col; ctx.lineCap = "round";
+  if (R.glow) { ctx.shadowColor = R.ic; ctx.shadowBlur = 6; }
+  ctx.beginPath(); for (let i = 1; i < pts.length; i++) g.path({ type: "LineString", coordinates: [pts[i - 1], pts[i]] }); ctx.stroke();
+  ctx.setLineDash([]); ctx.shadowBlur = 0;
+  pts.forEach((p, i) => { if (d3.geoDistance(p, ctr) > 1.5) return; const q = g.proj(p); ctx.beginPath(); ctx.arc(q[0], q[1], i === pts.length - 1 ? 0 : 2.6, 0, 7); ctx.fillStyle = R.ic; ctx.fill(); });
+  const last = pts[pts.length - 1];
+  if (d3.geoDistance(last, ctr) < 1.5) {
+    const q = g.proj(last); let ang = 0;
+    if (pts.length > 1) { const a = g.proj(d3.geoInterpolate(pts[pts.length - 2], last)(.92)); if (a) ang = Math.atan2(q[1] - a[1], q[0] - a[0]); }
+    ctx.translate(q[0], q[1]);
+    if (theme === "orbit") { ctx.strokeStyle = R.ic; ctx.lineWidth = 1.5; [9, 15].forEach(r => { ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.globalAlpha = r === 9 ? .9 : .45; ctx.stroke(); }); ctx.globalAlpha = 1; }
+    if (theme === "jetset" || theme === "classic") ctx.rotate(ang + Math.PI / 4 * (theme === "classic" ? 0 : 0));
+    ctx.font = "18px system-ui, 'Apple Color Emoji', 'Segoe UI Emoji'"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = R.ic; ctx.fillText(R.icon, 0, theme === "atlas" ? -6 : 0);
+  }
+  ctx.restore();
+}
+
+// ================= JOURNEYS: how each theme travels from one country to the next =================
+// Classic: a paper plane. Jet set: a jet. Both taxi, take off, cruise and land, leaving a contrail that fades.
+// Atlas: hoofprints to the coast, a ship sails the open sea, then a horse gallops a winding trail inland.
+// Orbit: a satellite glides along its orbit, a dish pops up on the country and it beams down; the satellite
+//        stays parked over that country for the rest of the game.
+// Nothing is stamped on permanently except Orbit's satellites and dishes, and the coloured countries themselves.
+const V3 = ([lo, la]) => { const r = Math.PI / 180, c = Math.cos(la * r); return [c * Math.cos(lo * r), c * Math.sin(lo * r), Math.sin(la * r)]; };
+const LL = ([x, y, z]) => { const n = Math.hypot(x, y, z); return [Math.atan2(y, x) * 180 / Math.PI, Math.asin(z / n) * 180 / Math.PI]; };
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+// screen position of a point at an altitude (a fraction of the globe's radius); null when it's round the back
+function scr(g, pt, h = 0) {
+  const ctr = [-g.rot[0], -g.rot[1]];
+  if (d3.geoDistance(pt, ctr) > Math.PI / 2 - .02) return null;
+  const p = g.proj(pt), c = g.size / 2;
+  return [c + (p[0] - c) * (1 + h), c + (p[1] - c) * (1 + h)];
+}
+// a path as evenly spaced points with their running length
+function sample(pts, n) {
+  const seg = [0]; for (let i = 1; i < pts.length; i++) seg.push(seg[i - 1] + d3.geoDistance(pts[i - 1], pts[i]));
+  const L = seg[seg.length - 1] || 1e-6, out = [];
+  for (let k = 0; k <= n; k++) { const s = L * k / n; let i = 1; while (i < seg.length - 1 && seg[i] < s) i++; const t = (s - seg[i - 1]) / ((seg[i] - seg[i - 1]) || 1); out.push(d3.geoInterpolate(pts[i - 1], pts[i])(Math.max(0, Math.min(1, t)))); }
+  out.L = L; return out;
+}
+const gc = (a, b, n = 48) => d3.range(n + 1).map(i => d3.geoInterpolate(a, b)(i / n));
+// a gently winding overland trail
+function wiggle(a, b, n = 40) {
+  const d = d3.geoDistance(a, b), amp = Math.min(3.2, d * 180 / Math.PI * .16), base = gc(a, b, n);
+  return base.map((p, i) => { if (!i || i === n) return p; const t = i / n, nx = base[Math.min(n, i + 1)], pv = base[i - 1];
+    let dx = nx[0] - pv[0], dy = nx[1] - pv[1]; if (Math.abs(dx) > 180) dx -= Math.sign(dx) * 360; const m = Math.hypot(dx, dy) || 1;
+    const w = amp * Math.sin(Math.PI * t) * Math.sin(Math.PI * t * 3); return [p[0] - dy / m * w, p[1] + dx / m * w]; });
+}
+
+// ---------- a coarse ocean map for Atlas's ships (built once, the first time a ship sails) ----------
+let SEA = null;
+let seaJob = null;
+function buildSea(sync) {
+  if (SEA) return;
+  if (!seaJob) {
+    const st = 3, cells = [], idx = new Map(), todo = [];
+    for (let la = -63; la <= 72; la += st) for (let lo = -180; lo < 180; lo += st) todo.push([lo, la]);
+    // rough boxes first, so each point only checks the few countries it might be in
+    const boxes = FEATS.map(f => d3.geoBounds(f));
+    seaJob = { st, cells, idx, todo, i: 0, boxes };
+  }
+  const J = seaJob, inBox = (b, [x, y]) => y >= b[0][1] - .5 && y <= b[1][1] + .5 && (b[0][0] <= b[1][0] ? x >= b[0][0] - .5 && x <= b[1][0] + .5 : x >= b[0][0] - .5 || x <= b[1][0] + .5);
+  const step = sync ? Infinity : 220, end = Math.min(J.todo.length, J.i + step);
+  for (; J.i < end; J.i++) { const [lo, la] = J.todo[J.i], pt = [lo + J.st / 2, la]; if (!FEATS.some((f, k) => inBox(J.boxes[k], pt) && d3.geoContains(f, pt))) { J.idx.set(lo + "," + la, J.cells.length); J.cells.push({ pt, lo, la, nb: [] }); } }
+  if (J.i < J.todo.length) { if (!sync) setTimeout(() => buildSea(false), 0); return; }
+  const { cells, idx, st } = J;
+  cells.forEach(c => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { if (!a && !b) continue; let lo = c.lo + a * st; if (lo < -180) lo += 360; if (lo >= 180) lo -= 360; const j = idx.get(lo + "," + (c.la + b * st)); if (j !== undefined) c.nb.push(j); } });
+  const comp = new Int32Array(cells.length).fill(-1); let best = -1, bestN = 0;
+  for (let i = 0; i < cells.length; i++) { if (comp[i] >= 0) continue; const q = [i]; comp[i] = i; let n = 0; while (q.length) { const k = q.pop(); n++; cells[k].nb.forEach(j => { if (comp[j] < 0) { comp[j] = i; q.push(j); } }); } if (n > bestN) { bestN = n; best = i; } }
+  SEA = cells.map((c, i) => comp[i] === best ? c : null);
+}
+// how many cells each sea cell is from the nearest land (built once)
+let SEA_DEPTH = null;
+function seaDepth() {
+  if (SEA_DEPTH) return SEA_DEPTH;
+  const D = new Int16Array(SEA.length).fill(-1), q = [];
+  SEA.forEach((c, i) => { if (c && (c.nb.length < 8 || c.nb.some(j => !SEA[j]))) { D[i] = 1; q.push(i); } });
+  for (let h = 0; h < q.length; h++) { const i = q[h]; SEA[i].nb.forEach(j => { if (SEA[j] && D[j] < 0) { D[j] = D[i] + 1; q.push(j); } }); }
+  return SEA_DEPTH = D;
+}
+// a sea cell with open water all round it, so a ship drawn there never overlaps the coast
+function openSea(pt) {
+  const ok = c => c && c.nb.length === 8 && c.nb.every(j => SEA[j] && SEA[j].nb.length === 8);
+  let bi = -1, bd = 9; SEA.forEach((c, i) => { if (!ok(c)) return; const d = d3.geoDistance(c.pt, pt); if (d < bd) { bd = d; bi = i; } });
+  return bi >= 0 ? SEA[bi].pt : (nearestSea(pt) >= 0 ? SEA[nearestSea(pt)].pt : pt);
+}
+function nearestSea(pt) { let bi = -1, bd = 9; SEA.forEach((c, i) => { if (!c) return; const d = d3.geoDistance(c.pt, pt); if (d < bd) { bd = d; bi = i; } }); return bi; }
+function seaRoute(a, b) {
+  const N = SEA.length, gS = new Float64Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), done = new Uint8Array(N), heap = [];
+  const push = (k, f) => { heap.push([f, k]); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+  gS[a] = 0; push(a, 0);
+  while (heap.length) {
+    const [, cur] = pop(); if (done[cur]) continue; done[cur] = 1;
+    if (cur === b) { const out = []; let k = cur; while (k >= 0) { out.push(SEA[k].pt); k = from[k]; } return out.reverse(); }
+    for (const n of SEA[cur].nb) { if (!SEA[n] || done[n]) continue; const t = gS[cur] + d3.geoDistance(SEA[cur].pt, SEA[n].pt); if (t < gS[n]) { gS[n] = t; from[n] = cur; push(n, t + d3.geoDistance(SEA[n].pt, SEA[b].pt)); } }
+  }
+  return [SEA[a].pt, SEA[b].pt];
+}
+// round off the grid's corners (in 3D, so it behaves across the date line)
+function smooth(pts, rounds = 3) {
+  let p = pts.map(V3);
+  for (let r = 0; r < rounds; r++) { const q = [p[0]]; for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1]; q.push(a.map((v, k) => .75 * v + .25 * b[k]), a.map((v, k) => .25 * v + .75 * b[k])); } q.push(p[p.length - 1]); p = q; }
+  return p.map(LL);
+}
+
+// ---------- drawing the vehicles ----------
+const PLANE_COL = () => theme === "jetset" ? ["#ffcc33", "#0b0e12"] : ["#ffffff", "#1d2433"];
+function planeShape(ctx) {
+  ctx.beginPath();
+  if (theme === "classic") { ctx.moveTo(13, 0); ctx.lineTo(-10, -9); ctx.lineTo(-5, 0); ctx.lineTo(-10, 9); ctx.closePath(); }
+  else { ctx.moveTo(14, 0); ctx.lineTo(9, -1.8); ctx.lineTo(3, -2); ctx.lineTo(-3, -12); ctx.lineTo(-6.5, -12); ctx.lineTo(-3, -2); ctx.lineTo(-9, -2); ctx.lineTo(-12.5, -6); ctx.lineTo(-14, -6); ctx.lineTo(-12, 0); ctx.lineTo(-14, 6); ctx.lineTo(-12.5, 6); ctx.lineTo(-9, 2); ctx.lineTo(-3, 2); ctx.lineTo(-6.5, 12); ctx.lineTo(-3, 12); ctx.lineTo(3, 2); ctx.lineTo(9, 1.8); ctx.closePath(); }
+}
+function drawPlane(ctx, x, y, ang, s, shadow) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(s, s);
+  planeShape(ctx);
+  if (shadow) { ctx.fillStyle = `rgba(0,0,0,${shadow})`; ctx.fill(); }
+  else { const [f, st] = PLANE_COL(); ctx.fillStyle = f; ctx.strokeStyle = st; ctx.lineWidth = 1.4 / s; ctx.lineJoin = "round"; ctx.fill(); ctx.stroke(); if (theme === "classic") { ctx.beginPath(); ctx.moveTo(13, 0); ctx.lineTo(-5, 0); ctx.stroke(); } }
+  ctx.restore();
+}
+function drawEmoji(ctx, ch, x, y, size, flip) {
+  ctx.save(); ctx.translate(x, y); if (flip) ctx.scale(-1, 1);
+  ctx.font = `${size}px system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(ch, 0, 0); ctx.restore();
+}
+function drawSat(ctx, x, y, s = 1, ang = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(s, s);
+  ctx.shadowColor = "#5ef1ff"; ctx.shadowBlur = 8;
+  ctx.fillStyle = "#1d4e89"; ctx.strokeStyle = "#5ef1ff"; ctx.lineWidth = 1;
+  [-1, 1].forEach(d => { ctx.fillRect(d * 6 - (d < 0 ? 9 : 0), -3.5, 9, 7); ctx.strokeRect(d * 6 - (d < 0 ? 9 : 0), -3.5, 9, 7); });
+  ctx.shadowBlur = 0; ctx.fillStyle = "#cfd8ff"; ctx.fillRect(-4.5, -5, 9, 10); ctx.strokeRect(-4.5, -5, 9, 10);
+  ctx.fillStyle = "#ff5edb"; ctx.beginPath(); ctx.arc(0, 0, 1.8, 0, 7); ctx.fill();
+  ctx.restore();
+}
+function drawDish(ctx, x, y, s) {
+  if (s <= 0) return;
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.strokeStyle = "#cfe8ff"; ctx.lineWidth = 1.6; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-3, 7); ctx.moveTo(0, 0); ctx.lineTo(3, 7); ctx.stroke();
+  ctx.fillStyle = "#e9f3ff"; ctx.beginPath(); ctx.ellipse(0, -3, 7.5, 4, -.5, Math.PI * .05, Math.PI * 1.05); ctx.closePath(); ctx.fill(); ctx.strokeStyle = "#5ef1ff"; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, -3); ctx.lineTo(3.5, -9); ctx.stroke(); ctx.fillStyle = "#ff5edb"; ctx.beginPath(); ctx.arc(3.5, -9, 1.6, 0, 7); ctx.fill();
+  ctx.restore();
+}
+
+// ---------- Atlas: a galleon and a horse drawn in ink, like the pictures on an old fantasy map ----------
+const INK = "#3b2a17", INK2 = "#6b4a2c";
+function drawShip(ctx, x, y, s, flip, now) {
+  const bob = Math.sin(now / 420) * 1.4, roll = Math.sin(now / 520) * .06, bil = 3 + Math.sin(now / 300) * 1.2, wv = (now / 60) % 10;
+  ctx.save(); ctx.translate(x, y + bob); if (flip) ctx.scale(-1, 1); ctx.rotate(roll); ctx.scale(s, s);
+  ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.strokeStyle = INK;
+  // little inked waves either side of the hull
+  ctx.lineWidth = 1.1; [[-26, 7], [-17, 9], [18, 8], [27, 6]].forEach(([wx, wy], i) => { const o = ((wv + i * 3) % 10) / 10; ctx.globalAlpha = .9 - o * .6; ctx.beginPath(); ctx.moveTo(wx - 4 - o * 3, wy); ctx.quadraticCurveTo(wx - o * 3, wy - 3, wx + 4 - o * 3, wy); ctx.stroke(); });
+  ctx.globalAlpha = 1;
+  // hull
+  ctx.beginPath(); ctx.moveTo(-20, -6); ctx.lineTo(-17, 5); ctx.quadraticCurveTo(0, 10, 15, 5); ctx.lineTo(22, -4); ctx.lineTo(14, -2); ctx.lineTo(-12, -2); ctx.lineTo(-14, -6); ctx.closePath();
+  ctx.fillStyle = "#8a5a2b"; ctx.fill(); ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.lineWidth = .7; ctx.beginPath(); ctx.moveTo(-17, 1); ctx.quadraticCurveTo(0, 5, 17, 1); ctx.stroke();
+  [-12, -6, 0, 6].forEach(px => { ctx.beginPath(); ctx.arc(px, 1.5, .9, 0, 7); ctx.fillStyle = INK; ctx.fill(); });
+  // masts, bowsprit and rigging
+  ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(-5, -2); ctx.lineTo(-5, -33); ctx.moveTo(8, -2); ctx.lineTo(8, -26); ctx.moveTo(16, -3); ctx.lineTo(28, -10); ctx.stroke();
+  ctx.lineWidth = .5; ctx.beginPath(); ctx.moveTo(-5, -33); ctx.lineTo(-19, -6); ctx.moveTo(8, -26); ctx.lineTo(28, -10); ctx.stroke();
+  // billowing sails
+  const sail = (x0, x1, top, bot) => { ctx.beginPath(); ctx.moveTo(x0, top); ctx.lineTo(x1, top); ctx.quadraticCurveTo(x1 + bil, (top + bot) / 2, x1, bot); ctx.lineTo(x0, bot); ctx.quadraticCurveTo(x0 + bil, (top + bot) / 2, x0, top); ctx.closePath(); ctx.fillStyle = "#f3e6c4"; ctx.fill(); ctx.lineWidth = 1.1; ctx.stroke(); ctx.lineWidth = .5; ctx.beginPath(); ctx.moveTo(x0 + bil * .5, (top + bot) / 2); ctx.lineTo(x1 + bil * .5, (top + bot) / 2); ctx.stroke(); };
+  sail(-13, 3, -30, -17); sail(-12, 2, -15, -6); sail(2, 14, -24, -8);
+  ctx.beginPath(); ctx.moveTo(8, -24); ctx.quadraticCurveTo(20 + bil, -16, 26, -9.5); ctx.lineTo(12, -6); ctx.closePath(); ctx.fillStyle = "#efe0bb"; ctx.fill(); ctx.lineWidth = 1; ctx.stroke();
+  // pennant
+  const fw = Math.sin(now / 160) * 1.5;
+  ctx.beginPath(); ctx.moveTo(-5, -33); ctx.quadraticCurveTo(0, -36 + fw, 6, -33.5 + fw * .6); ctx.lineTo(-5, -30.5); ctx.closePath(); ctx.fillStyle = "#9b2d1f"; ctx.fill(); ctx.lineWidth = .8; ctx.stroke();
+  ctx.restore();
+}
+function drawHorse(ctx, x, y, s, flip, now) {
+  const p = now / 85, lift = Math.abs(Math.sin(p)) * 2.4, pitch = Math.sin(p) * .05;
+  ctx.save(); ctx.translate(x, y); if (flip) ctx.scale(-1, 1); ctx.scale(s, s);
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  ctx.fillStyle = "rgba(59,42,23,.18)"; ctx.beginPath(); ctx.ellipse(0, 1, 15, 2.4, 0, 0, 7); ctx.fill();
+  ctx.translate(0, -lift); ctx.rotate(pitch);
+  // a two-part leg swinging through the gallop; the knee folds as the leg comes forward
+  const leg = (hx, hy, a, far, front) => { const bend = (front ? -1 : 1) * (.25 + Math.max(0, Math.sin(a * 2 + (front ? 1 : -1))) * .9),
+      kx = hx + Math.sin(a) * 8, ky = hy + Math.cos(a) * 8, fx = kx + Math.sin(a + bend) * 8, fy = ky + Math.cos(a + bend) * 8;
+    ctx.strokeStyle = far ? INK2 : INK; ctx.lineWidth = far ? 2.2 : 2.8; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(kx, ky); ctx.lineTo(fx, fy); ctx.stroke();
+    ctx.fillStyle = far ? INK2 : INK; ctx.beginPath(); ctx.ellipse(fx, fy + .5, 1.8, 1.1, 0, 0, 7); ctx.fill(); };
+  leg(-10, -15, Math.sin(p + 2.6) * .7, true, false); leg(8, -15, Math.sin(p + .6) * .8, true, true);
+  // flowing tail
+  const tw = Math.sin(p * .9) * 2.5;
+  ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-14, -21); ctx.bezierCurveTo(-20, -24 + tw, -23, -16 + tw, -24, -10 + tw); ctx.stroke();
+  ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-14, -20); ctx.bezierCurveTo(-19, -20 + tw, -21, -13 + tw, -21, -8 + tw); ctx.stroke();
+  // body, arched neck and long head
+  ctx.beginPath(); ctx.moveTo(-14, -19); ctx.bezierCurveTo(-14, -26, -4, -25, 4, -24.5);
+  ctx.bezierCurveTo(8, -28, 11, -33, 15, -36); ctx.quadraticCurveTo(18, -38, 20, -35); ctx.lineTo(27, -29); ctx.quadraticCurveTo(28.5, -26.5, 26, -26); ctx.lineTo(20, -28); ctx.quadraticCurveTo(15, -24, 12, -17);
+  ctx.bezierCurveTo(9, -11, -12, -11, -14, -19); ctx.closePath();
+  ctx.fillStyle = "#c89b5e"; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(16, -36.5); ctx.lineTo(15.5, -41); ctx.lineTo(18.5, -37.5); ctx.fillStyle = "#c89b5e"; ctx.fill(); ctx.lineWidth = 1.1; ctx.stroke();
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(20.5, -33, 1, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(26, -27.6, .6, 0, 7); ctx.fill();
+  // mane blowing back
+  ctx.lineWidth = 1.7; ctx.beginPath(); for (let i = 0; i < 5; i++) { const mx = 15 - i * 2.4, my = -36 + i * 2.6; ctx.moveTo(mx, my); ctx.quadraticCurveTo(mx - 3.5, my + .5 + Math.sin(p + i) * .9, mx - 5.5, my + 2.5); } ctx.stroke();
+  // saddle cloth with a gold edge, and a little hatching on the belly
+  ctx.beginPath(); ctx.moveTo(-6, -24.5); ctx.lineTo(4, -24.3); ctx.lineTo(4.5, -17); ctx.lineTo(-6.5, -17); ctx.closePath(); ctx.fillStyle = "#9b2d1f"; ctx.fill(); ctx.lineWidth = 1.1; ctx.stroke();
+  ctx.strokeStyle = "#d9b04a"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-6.2, -18.2); ctx.lineTo(4.4, -18.2); ctx.stroke();
+  ctx.strokeStyle = INK2; ctx.lineWidth = .6; ctx.beginPath(); for (let i = 0; i < 5; i++) { ctx.moveTo(-11 + i * 2.4, -13.5); ctx.lineTo(-9 + i * 2.4, -16.5); } ctx.stroke();
+  leg(-9, -15, Math.sin(p + 3.4) * .7, false, false); leg(9, -15, Math.sin(p + 1.4) * .8, false, true);
+  ctx.restore();
+}
+// a horseshoe-shaped print
+function hoofprint(ctx, x, y, ang, a) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang + Math.PI / 2); ctx.strokeStyle = `rgba(59,42,23,${a})`; ctx.lineWidth = 1.5; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.arc(0, 0, 2.8, Math.PI * .2, Math.PI * .8, true); ctx.stroke(); ctx.restore();
+}
+
+// ---------- the camera follows whatever is travelling ----------
+function follow(g, pt, zoomTo, k = .1) {
+  const cur = [-g.rot[0], -g.rot[1]], nx = d3.geoInterpolate(cur, pt)(k);
+  g.rot = [-nx[0], Math.max(-70, Math.min(70, -nx[1]))];
+  if (zoomTo != null) g.zoom = lerp(g.zoom, zoomTo, k);
+  g.moving = true;
+}
+
+// ---------- the journeys ----------
+// smooth easing curves for the journeys
+const easeIO = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+const smoothstep = t => t * t * (3 - 2 * t);
+// any point along a sampled path, blended between samples so movement never steps
+function at(pts, u) { const f = Math.max(0, Math.min(1, u)) * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(f)); return d3.geoInterpolate(pts[i], pts[i + 1])(f - i); }
+// the camera glides along with the traveller on its own eased path, so the globe turns smoothly
+function camPath(g, a, b, d) {
+  const c0 = [-g.rot[0], -g.rot[1]], z0 = g.zoom, dip = d > .45 ? Math.max(0, z0 - 1) + .12 * Math.min(1, d / 1.5) : 0, ip = d3.geoInterpolate(c0, b);
+  return t => { const c = ip(smoothstep(t)); g.rot = [-c[0], Math.max(-70, Math.min(70, -c[1]))]; g.zoom = z0 - dip * Math.sin(Math.PI * t) ; g.moving = t < 1; };
+}
+function planeTrip(g, a, b, onArrive) {
+  const d = d3.geoDistance(a, b), ip = d3.geoInterpolate(a, b), dur = reduce ? 1 : Math.min(4200, 1600 + d * 1400), maxH = .05 + .12 * Math.min(1, d / 1.6);
+  const cam = camPath(g, a, b, d), t0 = performance.now();
+  // gentle climb and descent; ground speed eases up after take-off and down before landing
+  const alt = u => maxH * Math.sin(Math.PI * Math.min(1, Math.max(0, u))) ** .7;
+  const pos = t => easeIO(t);
+  let arrived = false, fadeT = 0, lastT = 0;
+  return {
+    skip() { if (!arrived) { arrived = true; onArrive && onArrive(); } },
+    update(now) {
+      const t = Math.max(0, Math.min(1, (now - t0) / dur)); lastT = t;
+      if (!arrived) { cam(t); if (t >= 1) { arrived = true; fadeT = now; g.moving = false; onArrive && onArrive(); } return true; }
+      return now - fadeT < 1300;
+    },
+    draw(ctx, now) {
+      const t = arrived ? 1 : lastT, u = pos(t), fade = arrived ? Math.max(0, 1 - (now - fadeT) / 1300) : 1;
+      // contrail: the last stretch of the path behind the plane, fading towards its tail
+      ctx.save(); ctx.lineCap = "round"; ctx.setLineDash(theme === "classic" ? [4, 6] : []);
+      ctx.strokeStyle = theme === "jetset" ? `rgba(255,255,255,${.7 * fade})` : `rgba(29,36,51,${.55 * fade})`; ctx.lineWidth = theme === "jetset" ? 2.2 : 1.6;
+      ctx.beginPath(); let on = false; const u0 = Math.max(0, u - .45);
+      for (let k = 0; k <= 40; k++) { const uu = u0 + (u - u0) * k / 40, p = scr(g, ip(uu), alt(uu)); if (!p) { on = false; continue; } on ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); on = true; }
+      ctx.stroke(); ctx.restore();
+      const vis = arrived ? Math.max(0, 1 - (now - fadeT) / 700) : 1; if (vis <= 0) return;
+      const h = alt(u), here = ip(u), p = scr(g, here, h), gp = scr(g, here, 0); if (!p) return;
+      const ahead = scr(g, ip(Math.min(1, u + .004)), alt(Math.min(1, u + .004))), behind = scr(g, ip(Math.max(0, u - .004)), alt(Math.max(0, u - .004)));
+      if (ahead && behind && Math.hypot(ahead[0] - behind[0], ahead[1] - behind[1]) > .3) g._ang = Math.atan2(ahead[1] - behind[1], ahead[0] - behind[0]);
+      const ang = g._ang || 0, rel = h / maxH;
+      if (gp) drawPlane(ctx, gp[0] + rel * 14, gp[1] + rel * 18, ang, .8, .26 * (1 - rel * .6) * vis);
+      ctx.globalAlpha = vis; drawPlane(ctx, p[0], p[1], ang, .8 + rel * .55, 0);
+      // dust on take-off and touch-down
+      const puff = (pt, k) => { const pp = scr(g, pt, 0); if (!pp || k <= 0 || k >= 1) return; ctx.globalAlpha = .35 * (1 - k); ctx.fillStyle = "#fff"; [-6, 0, 6].forEach(o => { ctx.beginPath(); ctx.arc(pp[0] + o * (1 + k), pp[1] + 3, 2 + k * 6, 0, 7); ctx.fill(); }); };
+      if (t < .2) puff(a, t / .2); if (arrived) puff(b, (now - fadeT) / 500);
+      ctx.globalAlpha = 1;
+    }
+  };
+}
+function voyage(g, a, b, onArrive) {
+  if (!SEA) buildSea(true);
+  const legs = [], dd = d3.geoDistance(a, b);
+  const sa = nearestSea(a), sb = nearestSea(b);
+  if (dd < .16 || sa === sb) legs.push({ k: "ride", pts: wiggle(a, b) });
+  else {
+    const route = smooth(seaRoute(sa, sb)), seaLen = sample(route, 10).L + d3.geoDistance(a, route[0]) + d3.geoDistance(route[route.length - 1], b);
+    // a long way round by sea for somewhere just over the border? Ride there instead
+    if (seaLen > dd * 2.2) { legs.push({ k: "ride", pts: wiggle(a, b) }); }
+    else {
+    if (d3.geoDistance(a, route[0]) > .03) legs.push({ k: "ride", pts: wiggle(a, route[0], 24) });
+    legs.push({ k: "sail", pts: route });
+    if (d3.geoDistance(route[route.length - 1], b) > .02) legs.push({ k: "ride", pts: wiggle(route[route.length - 1], b, 30) });
+    }
+  }
+  legs.forEach(l => { l.s = sample(l.pts, Math.max(20, Math.round(d3.geoDistance(l.pts[0], l.pts[l.pts.length - 1]) * 120 + l.pts.length))); l.dur = reduce ? 1 : l.k === "sail" ? Math.min(4200, 900 + l.s.L * 1500) : Math.min(2000, 600 + l.s.L * 3200); });
+  const total = legs.reduce((s, l) => s + l.dur, 0), t0 = performance.now(), far = legs.some(l => l.k === "sail" && l.s.L > .5);
+  let arrived = false, fadeT = 0;
+  const where = now => { let e = Math.max(0, now - t0); for (let i = 0; i < legs.length; i++) { if (e <= legs[i].dur || i === legs.length - 1) return [i, Math.min(1, e / legs[i].dur)]; e -= legs[i].dur; } };
+  return {
+    skip() { if (!arrived) { arrived = true; onArrive && onArrive(); } },
+    update(now) {
+      if (!arrived) { const [li, t] = where(now), L = legs[li], pt = at(L.s, t); follow(g, pt, far ? (L.k === "sail" ? 1 : null) : null, .09); if (now - t0 >= total) { arrived = true; fadeT = now; g.moving = false; onArrive && onArrive(); } return true; }
+      return now - fadeT < 2200;
+    },
+    draw(ctx, now) {
+      const [li, t] = arrived ? [legs.length - 1, 1] : where(now), fade = arrived ? Math.max(0, 1 - (now - fadeT) / 2200) : 1;
+      legs.forEach((L, k) => {
+        if (k > li) return;
+        const n = L.s.length - 1, upto = k < li ? n : Math.round(t * n);
+        if (L.k === "sail") {
+          ctx.save(); ctx.setLineDash([6, 5]); ctx.lineCap = "round"; ctx.strokeStyle = `rgba(59,42,23,${.75 * fade})`; ctx.lineWidth = 1.8; ctx.beginPath(); let on = false;
+          for (let j = 0; j <= upto; j++) { const p = scr(g, L.s[j]); if (!p) { on = false; continue; } on ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); on = true; }
+          ctx.stroke(); ctx.restore();
+        } else {
+          // hoofprints spaced out along the trail on screen, alternating either side
+          let acc = 0, side = 1, prev = null;
+          for (let j = 0; j <= upto; j++) { const p = scr(g, L.s[j]); if (!p) { prev = null; continue; } if (prev) { const dx = p[0] - prev[0], dy = p[1] - prev[1]; acc += Math.hypot(dx, dy); if (acc >= 11) { acc = 0; side = -side; const ang = Math.atan2(dy, dx); hoofprint(ctx, p[0] - Math.sin(ang) * side * 3, p[1] + Math.cos(ang) * side * 3, ang, .85 * fade); } } prev = p; }
+        }
+      });
+      if (arrived && now - fadeT > 1000) return;
+      const L = legs[li], p = scr(g, at(L.s, t)), q = scr(g, at(L.s, Math.min(1, t + .02))) || p;
+      if (!p) return;
+      ctx.globalAlpha = arrived ? Math.max(0, 1 - (now - fadeT) / 1000) : 1;
+      if (L.k === "sail") drawShip(ctx, p[0], p[1] + 2, .85, q[0] < p[0], now);
+      else drawHorse(ctx, p[0], p[1] + 2, .75, q[0] < p[0], now);
+      ctx.globalAlpha = 1;
+    }
+  };
+}
+// Orbit: satellites stay put once they arrive, so they live on the globe rather than as a passing effect
+const SAT_H = .16, parkOf = lp => [lp[0] + 7, Math.max(-75, Math.min(75, lp[1] + 9))];
+function satTrip(g, a, b, onArrive) {
+  g.sats = g.sats || [];
+  const from = g.sats.length ? g.sats[g.sats.length - 1].park : parkOf([a[0] - 40, a[1] - 10]), to = parkOf(b);
+  const d = d3.geoDistance(from, to), ip = d3.geoInterpolate(from, to), dur = reduce ? 1 : Math.min(3800, 1300 + d * 1300), t0 = performance.now(), cam = camPath(g, from, to, d);
+  const sat = { park: to, lp: b, born: 0, flying: true }; g.sats.push(sat);
+  let lastT = 0;
+  return {
+    skip() { if (sat.flying) { sat.flying = false; sat.born = performance.now() - 1400; onArrive && onArrive(); } },
+    update(now) {
+      const t = Math.max(0, Math.min(1, (now - t0) / dur)); lastT = t;
+      if (sat.flying) { cam(t); if (t >= 1) { sat.flying = false; sat.born = now; g.moving = false; onArrive && onArrive(); } return true; }
+      return now - sat.born < 1400;
+    },
+    draw(ctx, now) {
+      if (!sat.flying) return;
+      const u = easeIO(lastT);
+      ctx.save(); ctx.strokeStyle = "rgba(94,241,255,.6)"; ctx.lineWidth = 1.4; ctx.setLineDash([2, 4]); ctx.beginPath(); let on = false;
+      for (let k = 0; k <= 48; k++) { const p = scr(g, ip(k / 48), SAT_H); if (!p) { on = false; continue; } on ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); on = true; }
+      ctx.stroke(); ctx.restore();
+      const p = scr(g, ip(u), SAT_H); if (p) drawSat(ctx, p[0], p[1], 1.5, Math.sin(now / 500) * .15);
+    }
+  };
+}
+function drawSats(g, ctx, now) {
+  (g.sats || []).forEach((s, k, all) => {
+    if (s.flying) return;
+    const age = now - s.born, pop = age < 450 ? 1.25 * Math.sin(Math.min(1, age / 450) * Math.PI * .6) / Math.sin(Math.PI * .6) : 1;
+    const dish = scr(g, s.lp), sat = scr(g, s.park, SAT_H), latest = k === all.length - 1 || (k === all.length - 2 && all[all.length - 1].flying), fresh = latest && age < 1400;
+    ctx.globalAlpha = latest ? 1 : .38;
+    const dead = s.deadAt ? Math.min(1, (now - s.deadAt) / 1400) : 0;
+    if (dead) {
+      // the beam crackles into static and gives out, then the dish tips over and its light goes dark
+      if (dish && sat && dead < .55) { ctx.save(); ctx.strokeStyle = "rgba(94,241,255,.8)"; ctx.lineWidth = 1.6; const n = 14;
+        for (let i = 0; i < n; i++) { if (Math.random() < dead * 1.6) continue; const u0 = i / n, u1 = (i + .6) / n, j = () => (Math.random() - .5) * 6 * dead;
+          ctx.beginPath(); ctx.moveTo(sat[0] + (dish[0] - sat[0]) * u0 + j(), sat[1] + (dish[1] - 4 - sat[1]) * u0 + j()); ctx.lineTo(sat[0] + (dish[0] - sat[0]) * u1 + j(), sat[1] + (dish[1] - 4 - sat[1]) * u1 + j()); ctx.stroke(); }
+        ctx.restore(); }
+      if (dish) { const dr = ease(Math.max(0, (dead - .35) / .65)), sc = 1.25; ctx.save(); ctx.translate(dish[0], dish[1] + 7 * sc); ctx.rotate(dr * 1.15); drawDish(ctx, 0, -7 * sc, sc);
+        ctx.fillStyle = "#3a3550"; ctx.beginPath(); ctx.arc(3.5 * sc, -7 * sc - 9 * sc, 1.9 * sc, 0, 7); ctx.globalAlpha = dr; ctx.fill(); ctx.restore(); }
+      if (sat) { ctx.globalAlpha = latest ? 1 - dead * .55 : .38; drawSat(ctx, sat[0], sat[1], 1.05, dead * .25); }
+      ctx.globalAlpha = 1; return;
+    }
+    if (dish && sat) {
+      ctx.save(); ctx.lineCap = "round";
+      if (fresh) { const w = Math.min(1, age / 300); ctx.strokeStyle = `rgba(94,241,255,${.9 * w})`; ctx.lineWidth = 3; ctx.setLineDash([6, 5]); ctx.lineDashOffset = -age / 25; ctx.shadowColor = "#5ef1ff"; ctx.shadowBlur = 10; }
+      else { ctx.strokeStyle = "rgba(94,241,255,.32)"; ctx.lineWidth = 1.2; ctx.setLineDash([2, 4]); }
+      ctx.beginPath(); ctx.moveTo(sat[0], sat[1]); ctx.lineTo(dish[0], dish[1] - 4); ctx.stroke(); ctx.restore();
+    }
+    if (dish) drawDish(ctx, dish[0], dish[1], Math.min(1.25, pop) * (age < 0 ? 0 : 1));
+    if (sat) drawSat(ctx, sat[0], sat[1], latest ? 1.05 : .8, 0);
+    ctx.globalAlpha = 1;
+  });
+}
+// one entry point for every mode: from the last country to the next, in the current theme's style
+function travel(g, from, to, onArrive) {
+  (g.fx || []).forEach(f => f.skip && f.skip());
+  g.fx = [];
+  g.anim = null;
+  const a = from || [-g.rot[0], -g.rot[1]];
+  const fx = theme === "atlas" ? voyage(g, a, to, onArrive) : theme === "orbit" ? satTrip(g, a, to, onArrive) : planeTrip(g, a, to, onArrive);
+  g.fx.push(fx); kick();
+}
+
+
+// ================= ATMOSPHERE =================
+// Real day and night, plus a little weather for each theme. These redraw at a gentle 12 frames a second
+// and only while the globe is on screen; anyone with reduced motion turned on gets them standing still.
+function sunNow(d = new Date()) {
+  const day = (d - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5, decl = -23.44 * Math.cos(2 * Math.PI / 365 * (day + 10));
+  const h = d.getUTCHours() + d.getUTCMinutes() / 60;
+  return [(12 - h) * 15, decl];
+}
+const NIGHT = { classic: "rgba(24,34,70,", atlas: "rgba(58,38,18,", orbit: "rgba(0,2,14,", jetset: "rgba(2,4,14," };
+const NIGHT_A = { classic: [.07, .2], atlas: [.06, .18], orbit: [.12, .36], jetset: [.14, .42] };
+const CITIES = [[-74,40.7],[-118.2,34],[-87.6,41.9],[-79.4,43.7],[-73.6,45.5],[-99.1,19.4],[-46.6,-23.5],[-43.2,-22.9],[-58.4,-34.6],[-70.6,-33.4],[-77,-12],[-74.1,4.7],[-0.1,51.5],[2.35,48.9],[13.4,52.5],[12.5,41.9],[-3.7,40.4],[18.1,59.3],[37.6,55.8],[28.9,41],[31.2,30],[3.4,6.5],[36.8,-1.3],[28,-26.2],[18.4,-33.9],[55.3,25.2],[51.4,35.7],[72.9,19.1],[77.2,28.6],[88.4,22.6],[80.3,13.1],[90.4,23.8],[100.5,13.8],[106.8,-6.2],[103.8,1.35],[121,14.6],[114.2,22.3],[121.5,31.2],[116.4,39.9],[126.9,37.6],[139.7,35.7],[135.5,34.7],[151.2,-33.9],[145,-37.8],[153,-27.5],[115.9,-32],[174.8,-36.8],[-122.4,37.8],[-122.3,47.6],[-104.9,39.7],[-95.4,29.8],[-84.4,33.7],[-80.2,25.8],[-90.1,30],[-157.9,21.3],[-66.9,10.5],[-17.5,14.7],[32.6,0.3],[44.4,33.3],[67,24.9],[74.3,31.5],[85.3,27.7],[96.2,16.8],[105.8,21],[30.5,50.4],[21,52.2],[19,47.5],[23.7,38],[-9.1,38.7],[4.9,52.4],[-6.3,53.3],[10.7,59.9],[24.9,60.2]];
+const CLOUDS = Array.from({ length: 10 }, (_, i) => ({ lon: i * 36 + 7, lat: [-38, 22, -8, 48, 5, -25, 35, -45, 14, 55][i], r: 3 + (i % 3) * 1.6, sp: .5 + (i % 4) * .18 }));
+const geoCirc = d3.geoCircle();
+function drawAtmos(g, ctx, ctr, now) {
+  // night side: a soft twilight edge, then the night itself
+  const sun = sunNow(), anti = [sun[0] + 180, -sun[1]], [a1, a2] = NIGHT_A[theme];
+  ctx.beginPath(); g.path(geoCirc.center(anti).radius(96)()); ctx.fillStyle = NIGHT[theme] + a1 + ")"; ctx.fill();
+  ctx.beginPath(); g.path(geoCirc.center(anti).radius(88)()); ctx.fillStyle = NIGHT[theme] + a2 + ")"; ctx.fill();
+  if (theme === "jetset") {
+    // city lights twinkle on the night side
+    CITIES.forEach((c, i) => {
+      if (d3.geoDistance(c, anti) > Math.PI / 2 - .04 || d3.geoDistance(c, ctr) > Math.PI / 2 - .03) return;
+      const p = g.proj(c), tw = .55 + .45 * Math.sin(now / 700 + i * 1.7);
+      ctx.fillStyle = `rgba(255,214,110,${.18 * tw})`; ctx.beginPath(); ctx.arc(p[0], p[1], 4.5, 0, 7); ctx.fill();
+      ctx.fillStyle = `rgba(255,236,170,${.7 + .3 * tw})`; ctx.beginPath(); ctx.arc(p[0], p[1], 1.3, 0, 7); ctx.fill();
+    });
+  } else if (theme === "orbit") {
+    // the aurora shimmering around both poles
+    [[67, 1], [-66, -1]].forEach(([lat, s]) => {
+      for (let band = 0; band < 2; band++) {
+        const pts = d3.range(0, 361, 6).map(lo => [lo - 180, lat + s * (band * 2.2 + 1.6 * Math.sin(lo / 14 + now / 1800 + band) + .8 * Math.sin(lo / 5 - now / 900))]);
+        ctx.beginPath(); g.path({ type: "LineString", coordinates: pts });
+        ctx.strokeStyle = band ? "rgba(177,120,255,.16)" : "rgba(80,255,170,.22)"; ctx.lineWidth = band ? 10 : 7; ctx.stroke();
+      }
+    });
+  } else if (theme === "classic") {
+    // fair-weather clouds drifting west to east
+    ctx.fillStyle = "rgba(255,255,255,.55)";
+    CLOUDS.forEach(c => {
+      const lon = ((c.lon + now / 1000 * c.sp + 180) % 360) - 180;
+      if (d3.geoDistance([lon, c.lat], ctr) > 1.5) return;
+      ctx.beginPath(); [[0, 0, 1], [c.r * .9, -.3, .75], [-c.r * .9, .2, .7], [c.r * .4, c.r * .45, .65]].forEach(([dx, dy, k]) => g.path(geoCirc.center([lon + dx, c.lat + dy]).radius(c.r * k)())); ctx.fill();
+    });
+  } else if (theme === "atlas") drawMonster(g, ctx, ctr, now);
+}
+// Atlas: now and then a sea serpent surfaces somewhere in view, swims a moment, and slips back under
+// An exact picture of where land is for a given view, so sea creatures and ships never overlap a coast or a small island.
+// Drawn at half size with a thick outline, giving a few pixels of safety margin round every shore.
+const MASK = document.createElement("canvas"), MCTX = MASK.getContext("2d", { willReadFrequently: true });
+// keep the globe's projection in step with its current rotation and zoom (it is otherwise only updated when a frame is drawn)
+function syncProj(g) { const S = g.size, R = (S / 2 - 6) * g.zoom; g.proj.scale(R).translate([S / 2, S / 2]).rotate([g.rot[0], g.rot[1], 0]); }
+function landMask(g, rot) {
+  const S = g.size, q = .5, W = Math.ceil(S * q), R = (S / 2 - 6) * g.zoom;
+  if (MASK.width !== W) { MASK.width = MASK.height = W; }
+  const pr = d3.geoOrthographic().clipAngle(90).precision(1).scale(R * q).translate([W / 2, W / 2]).rotate(rot), path = d3.geoPath(pr, MCTX), ctr = [-rot[0], -rot[1]];
+  MCTX.clearRect(0, 0, W, W); MCTX.fillStyle = MCTX.strokeStyle = "#000"; MCTX.lineWidth = 3; MCTX.lineJoin = "round";
+  MCTX.beginPath(); FEATS.forEach(f => { if (d3.geoDistance(f.cen, ctr) - f.rad < Math.PI / 2 + .05) path(f); }); MCTX.fill(); MCTX.stroke();
+  const data = MCTX.getImageData(0, 0, W, W).data, cx = S / 2, rr = Math.min(R, S / 2) - 4;
+  // clear(x0, y0, x1, y1) in canvas pixels: open water only, and inside the globe's disc
+  return { clear(x0, y0, x1, y1) {
+    for (let y = y0; y <= y1; y += 3) for (let x = x0; x <= x1; x += 3) {
+      if (Math.hypot(x - cx, y - cx) > rr) return false;
+      const mx = Math.round(x * q), my = Math.round(y * q); if (mx < 0 || my < 0 || mx >= W || my >= W) return false;
+      if (data[(my * W + mx) * 4 + 3] > 20) return false;
+    }
+    return true;
+  } };
+}
+function isSea(pt) { return !FEATS.some(f => d3.geoDistance(f.cen, pt) <= f.rad + .01 && d3.geoContains(f, pt)); }
+function drawMonster(g, ctx, ctr, now) {
+  if (g.monsterOff && now < g.monsterOff) { g.monster = null; return; }
+  const M = g.monster;
+  if ((!M || now - M.t0 > 3400) && now > (g.nextMon || 0)) {
+    g.nextMon = now + 6500 + Math.random() * 5000;
+    syncProj(g); const M2 = landMask(g, [g.rot[0], g.rot[1]]), S = g.size;
+    for (let k = 0; k < 24; k++) {
+      const x = S * (.2 + Math.random() * .6), y = S * (.2 + Math.random() * .6);
+      // the serpent's humps, head and ripples, with a little room to spare
+      if (!M2.clear(x - 34, y - 20, x + 34, y + 8)) continue;
+      const pt = g.proj.invert([x, y]); if (!pt || isNaN(pt[0])) continue;
+      g.monster = { pt, t0: now, flip: Math.random() < .5 }; break;
+    }
+  }
+  const m = g.monster; if (!m) return;
+  const t = (now - m.t0) / 3400; if (t > 1) return;
+  const p = scr(g, m.pt); if (!p) return;
+  const e = t < .2 ? ease(t / .2) : t > .8 ? ease((1 - t) / .2) : 1;
+  ctx.save(); ctx.translate(p[0], p[1]); if (m.flip) ctx.scale(-1, 1);
+  // ripples where it breaks the surface
+  ctx.strokeStyle = `rgba(59,42,23,${.45 * e})`; ctx.lineWidth = 1;
+  [-18, -6, 6].forEach((x, k) => { ctx.beginPath(); ctx.ellipse(x, 1, 7 + e * 2 + Math.sin(now / 300 + k) * 1, 1.6, 0, 0, 7); ctx.stroke(); });
+  ctx.beginPath(); ctx.rect(-40, -40, 80, 40.5); ctx.clip();
+  ctx.translate(0, (1 - e) * 18);
+  ctx.fillStyle = "#3f6b55"; ctx.strokeStyle = "#2a3d2b"; ctx.lineWidth = 1.4; ctx.lineJoin = "round";
+  [-18, -6, 6].forEach((x, k) => { const b = Math.sin(now / 280 + k * 1.3) * 1.4; ctx.beginPath(); ctx.arc(x, 2 + b, 5.5, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - 2, -3 + b); ctx.lineTo(x, -6.5 + b); ctx.lineTo(x + 2, -3 + b); ctx.stroke(); });
+  const hb = Math.sin(now / 350) * 1.2;
+  ctx.beginPath(); ctx.moveTo(13, 3); ctx.quadraticCurveTo(15, -10 + hb, 20, -13 + hb); ctx.quadraticCurveTo(27, -14 + hb, 27, -10 + hb); ctx.quadraticCurveTo(24, -8 + hb, 20, -8 + hb); ctx.quadraticCurveTo(19, -3, 20, 3); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#f6ead0"; ctx.beginPath(); ctx.arc(22.5, -11 + hb, 1.1, 0, 7); ctx.fill();
+  ctx.restore();
+}
+// gentle background ticker for the weather; journeys run at full speed in the main loop
+setInterval(() => {
+  if (reduce || document.hidden) return; let any = false;
+  for (const g of Object.values(GLOBES)) { if (!g.visible() || (g.fx && g.fx.length) || g.anim) continue; g.dirty = true; any = true; }
+  if (any) kick();
+}, 83);
+
+// ================= ARRIVALS =================
+// The country fills with its colour in a ripple from where the traveller lands
+function revealCountry(g, iso, col, lp, done) {
+  const f0 = FEAT_BY[iso];
+  if (!f0 || reduce) { done && done(); return; }
+  const t0 = performance.now(), dur = 700;
+  g.fx = g.fx || [];
+  g.fx.push({
+    under: true,
+    update(now) { if (now - t0 >= dur) { done && done(); return false; } return true; },
+    draw(ctx, now) {
+      const t = Math.min(1, (now - t0) / dur), p = scr(g, lp); if (!p) return;
+      const f = featAt(iso, g.zoom), R = (g.size / 2 - 6) * g.zoom, rMax = Math.max(30, f.rad * R * 1.6 + 20), r = rMax * ease(t);
+      ctx.save(); ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); ctx.clip();
+      ctx.beginPath(); g.path(f); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = "rgba(30,20,10,.55)"; ctx.lineWidth = .9; ctx.stroke(); ctx.restore();
+      ctx.save(); ctx.beginPath(); g.path(f); ctx.clip(); ctx.strokeStyle = col; ctx.globalAlpha = .9 * (1 - t); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); ctx.stroke(); ctx.restore();
+    }
+  });
+  kick();
+}
+// and each theme marks the arrival its own way
+function arrivalTouch(g, lp) {
+  if (reduce) return;
+  const t0 = performance.now(), dur = theme === "classic" ? 1300 : 1100;
+  const bits = theme === "classic" ? Array.from({ length: 20 }, (_, i) => ({ vx: (Math.random() - .5) * 140, vy: -60 - Math.random() * 110, r: Math.random() * 6, c: ["#e4572e", "#2f6fb0", "#ffd56b", "#2f9e58", "#7c3aed"][i % 5] })) : null;
+  g.fx = g.fx || [];
+  const th = theme;
+  g.fx.push({
+    update(now) { return now - t0 < dur && theme === th; },
+    draw(ctx, now) {
+      const t = (now - t0) / dur, p = scr(g, lp); if (!p) return;
+      ctx.save(); ctx.translate(p[0], p[1]);
+      if (theme === "classic") {
+        const s = t * dur / 1000;
+        bits.forEach(b => { ctx.save(); ctx.translate(b.vx * s, b.vy * s + 160 * s * s); ctx.rotate(b.r + s * 8); ctx.globalAlpha = 1 - t * t; ctx.fillStyle = b.c; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.fillRect(-5, -2.5, 10, 5); ctx.strokeRect(-5, -2.5, 10, 5); ctx.restore(); });
+      } else if (theme === "orbit") {
+        ctx.strokeStyle = "#5ef1ff"; ctx.shadowColor = "#5ef1ff"; ctx.shadowBlur = 8;
+        [0, .22, .44].forEach(o => { const k = (t - o) / (1 - o); if (k <= 0 || k >= 1) return; ctx.globalAlpha = 1 - k; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 6 + k * 46, 0, 7); ctx.stroke(); });
+      } else {
+        // a bell: a chime for Jet set, a ship's bell with ink flourishes for Atlas
+        // pops in with a gentle overshoot, swings like a pendulum that settles, then fades out still
+        const pin = Math.min(1, t / .22), back = 1 + 2.2 * (pin - 1) ** 3 + 1.2 * (pin - 1) ** 2, out = t > .72 ? smoothstep((t - .72) / .28) : 0;
+        const pop = back * (1 - out * .15), swing = Math.sin(t * 9.5) * .32 * Math.exp(-4 * t), atlas = theme === "atlas";
+        ctx.globalAlpha = 1 - out; ctx.translate(0, -26); ctx.scale(pop, pop); ctx.rotate(swing);
+        ctx.fillStyle = atlas ? "#c9922e" : "#ffcc33"; ctx.strokeStyle = atlas ? "#3b2a17" : "#0b0e12"; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(-8, 6); ctx.quadraticCurveTo(-7, -9, 0, -10); ctx.quadraticCurveTo(7, -9, 8, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 8, 2, 0, 7); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(0, -13); ctx.stroke();
+        ctx.rotate(-swing);
+        if (atlas) { ctx.lineWidth = 1.1; [-1, 1].forEach(s => { ctx.beginPath(); ctx.moveTo(s * 11, -2); ctx.bezierCurveTo(s * 18, -6, s * 20, 4, s * 15, 4); ctx.quadraticCurveTo(s * 13, 1, s * 15.5, 0.5); ctx.stroke(); }); }
+        else { ctx.fillStyle = "#ffcc33"; ctx.font = "700 10px 'Chivo Mono', monospace"; ctx.textAlign = "center"; ctx.fillText("DING", 0, -16); }
+      }
+      ctx.restore();
+    }
+  });
+  kick();
+}
+
+// ================= WINNING AND LOSING =================
+function screenFx(g, dur, drawFn, done) {
+  if (reduce) { done && done(); return; }
+  const t0 = performance.now(), th = theme; g.fx = g.fx || [];
+  // a theme switch mid-animation ends it, so one theme's ship never sails through another's globe
+  g.fx.push({ update(now) { if (now - t0 >= dur || theme !== th) { done && done(); return false; } return true; }, draw(ctx, now) { drawFn(ctx, Math.min(1, (now - t0) / dur), now); } });
+  kick();
+}
+function celebrate(g, lp, iso, done) {
+  const name = (NAME[iso] || "").toUpperCase();
+  if (theme === "orbit") {
+    // every satellite beams down to the country at once
+    return screenFx(g, 2600, (ctx, t, now) => {
+      const d = scr(g, lp); if (!d) return;
+      (g.sats || []).forEach((s, k) => { const sp = scr(g, s.park, SAT_H); if (!sp) return; const w = Math.min(1, t * 4) * (t > .8 ? (1 - t) / .2 : 1);
+        ctx.save(); ctx.strokeStyle = `rgba(94,241,255,${.9 * w})`; ctx.shadowColor = "#5ef1ff"; ctx.shadowBlur = 12; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.lineDashOffset = -now / 20 - k * 5; ctx.beginPath(); ctx.moveTo(sp[0], sp[1]); ctx.lineTo(d[0], d[1]); ctx.stroke(); ctx.restore(); });
+      ctx.save(); ctx.strokeStyle = "#5ef1ff"; ctx.globalAlpha = 1 - t; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(d[0], d[1], 10 + t * 70, 0, 7); ctx.stroke(); ctx.restore();
+    }, done);
+  }
+  if (theme === "atlas") {
+    // the ship drops anchor at the nearest coast and fires a cannon salute: ink-puff smoke, then fireworks over the country
+    if (!SEA) buildSea(true);
+    g.monsterOff = performance.now() + 5200; g.monster = null;
+    // the nearest water to the country where the whole ship fits clear of every coast in the current view
+    syncProj(g); const M2 = landMask(g, [g.rot[0], g.rot[1]]), cand = [];
+    SEA.forEach(c => { if (!c) return; const d = d3.geoDistance(c.pt, lp); if (d < 1.1) cand.push([d, c.pt]); });
+    cand.sort((p, q) => p[0] - q[0]);
+    // full size if there's room close by, otherwise a smaller ship rather than one that overlaps land
+    let sea = null, sk = 1;
+    const fits = (x, y, k) => M2.clear(x - 50 * k, y - 46 * k, x + 50 * k, y + 14 * k);
+    for (const k of [1, .8, .65, .5]) {
+      for (const [d, pt] of cand) { if (d > .45 + (1 - k) * 1.2) break; const p = scr(g, pt); if (p && fits(p[0], p[1], k)) { sea = pt; sk = k; break; } }
+      if (sea) break;
+    }
+    if (!sea) { const p0 = scr(g, lp); if (p0) for (let k = 0; k < 500 && !sea; k++) { const a = k * 2.4, r = 20 + k * .8, x = p0[0] + Math.cos(a) * r, y = p0[1] + Math.sin(a) * r; if (fits(x, y, .5)) { sea = g.proj.invert([x, y]); sk = .5; } } }
+    if (!sea) { done && done(); return; }
+    const SHOTS = [.16, .32, .48], COLS = ["#9b2d1f", "#b88a2e", "#2f5d50"];
+    const sparks = SHOTS.map((_, k) => Array.from({ length: 14 }, (_, j) => ({ a: j / 14 * Math.PI * 2 + k, v: .75 + Math.random() * .5 })));
+    return screenFx(g, 5200, (ctx, t, now) => {
+      const sp = scr(g, sea), cp = scr(g, lp); if (!sp || !cp) return;
+      const flip = cp[0] < sp[0], dir = flip ? -1 : 1, fade = t > .86 ? (1 - t) / .14 : 1, inT = Math.min(1, t / .12);
+      ctx.save(); ctx.globalAlpha = fade * inT;
+      drawShip(ctx, sp[0], sp[1], 1.15 * sk, flip, now);
+      ctx.restore();
+      const mx = sp[0] + dir * 22 * sk, my = sp[1] - 1;
+      SHOTS.forEach((t0, k) => {
+        const u = t - t0; if (u < 0) return;
+        // muzzle flash and a curl of ink smoke drifting up
+        if (u < .04) { ctx.fillStyle = "#f2b84b"; ctx.beginPath(); ctx.arc(mx + dir * 4, my, 6 - u * 100, 0, 7); ctx.fill(); }
+        const sm = Math.min(1, u / .3);
+        ctx.save(); ctx.globalAlpha = (1 - sm) * .85 * fade; ctx.strokeStyle = INK; ctx.fillStyle = "#f3e6c4"; ctx.lineWidth = 1.1;
+        [[0, 0, 6], [7, -5, 5], [-3, -9, 4.5], [10, -12, 3.5]].forEach(([ox, oy, r]) => { ctx.beginPath(); ctx.arc(mx + dir * (6 + ox + sm * 10), my + oy - sm * 16, r * (1 + sm), 0, 7); ctx.fill(); ctx.stroke(); });
+        ctx.restore();
+        // the cannonball arcs up over the country and bursts
+        const fl = Math.min(1, u / .1);
+        if (fl < 1) { const bx = mx + (cp[0] - mx) * fl, by = my + (cp[1] - 40 - my) * fl - Math.sin(fl * Math.PI) * 55; ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(bx, by, 2.4, 0, 7); ctx.fill(); return; }
+        const b = Math.min(1, (u - .1) / .25); if (b >= 1) return;
+        const bx = cp[0] + (k - 1) * 22, by = cp[1] - 40 - k % 2 * 14;
+        ctx.save(); ctx.globalAlpha = (1 - b) * fade; ctx.strokeStyle = COLS[k]; ctx.fillStyle = COLS[k]; ctx.lineWidth = 2.2; ctx.lineCap = "round";
+        sparks[k].forEach(s => { const r1 = 5 + b * 42 * s.v, r0 = Math.max(0, r1 - 9), dy = b * b * 10;
+          ctx.beginPath(); ctx.moveTo(bx + Math.cos(s.a) * r0, by + Math.sin(s.a) * r0 + dy); ctx.lineTo(bx + Math.cos(s.a) * r1, by + Math.sin(s.a) * r1 + dy); ctx.stroke();
+          ctx.beginPath(); ctx.arc(bx + Math.cos(s.a) * r1, by + Math.sin(s.a) * r1 + dy, 1.3, 0, 7); ctx.fill(); });
+        ctx.restore();
+      });
+    }, done);
+  }
+  if (theme === "jetset") {
+    // a fly-past trailing a banner with the country's name
+    return screenFx(g, 3200, (ctx, t) => {
+      const c = scr(g, lp); if (!c) return;
+      const x = -80 + (g.size + 400) * t, y = c[1] - 46 + Math.sin(t * 9) * 3;
+      ctx.save(); ctx.font = "700 13px 'Chivo Mono', monospace"; const w = ctx.measureText(name).width + 18, bx = x - 34 - w;
+      ctx.strokeStyle = "#f5f1e6"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 12, y); ctx.lineTo(bx + w, y - 8); ctx.moveTo(x - 12, y); ctx.lineTo(bx + w, y + 8); ctx.stroke();
+      ctx.fillStyle = "#f5f1e6"; ctx.beginPath(); ctx.moveTo(bx, y - 9); for (let k = 0; k <= 10; k++) ctx.lineTo(bx + w * k / 10, y - 9 + Math.sin(k * .9 + t * 30) * 1.5); for (let k = 10; k >= 0; k--) ctx.lineTo(bx + w * k / 10, y + 9 + Math.sin(k * .9 + t * 30) * 1.5); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#12161c"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(name, bx + w / 2, y + 1);
+      ctx.restore(); drawPlane(ctx, x, y, 0, 1, 0);
+    }, done);
+  }
+  // Classic: a paper plane swoops in, loops the loop over the country, and flies off
+  return screenFx(g, 2800, (ctx, t) => {
+    const c = scr(g, lp); if (!c) return;
+    const P = u => { if (u < .3) { const k = u / .3; return [c[0] - 170 + 170 * k, c[1] + 10 - 10 * k]; } if (u < .75) { const k = (u - .3) / .45, a = Math.PI / 2 - k * Math.PI * 2; return [c[0] + Math.cos(a) * 36, c[1] - 36 + Math.sin(a) * 36]; } const k = (u - .75) / .25; return [c[0] + 200 * k, c[1] - 20 * k]; };
+    ctx.save(); ctx.setLineDash([4, 6]); ctx.strokeStyle = "rgba(29,36,51,.5)"; ctx.lineWidth = 1.4; ctx.beginPath(); for (let k = Math.max(0, t - .3); k <= t; k += .01) { const p = P(k); k === Math.max(0, t - .3) ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]); } ctx.stroke(); ctx.restore();
+    const p = P(t), q = P(Math.min(1, t + .01)); drawPlane(ctx, p[0], p[1], Math.atan2(q[1] - p[1], q[0] - p[0]) || 0, 1.1, 0);
+  }, done);
+}
+// Atlas: here be dragons. Waits for any journey to finish, then finds open water big enough for the whole scene
+function dragonLoss(g, done) {
+  const tok = T, t0 = performance.now();
+  g.monsterOff = performance.now() + 12000; g.monster = null;
+  const ready = () => {
+    if (T !== tok) { g.monsterOff = 0; return; }
+    if ((g.fx && g.fx.length || g.anim) && performance.now() - t0 < 6000) return setTimeout(ready, 120);
+    if (!SEA) buildSea(true);
+    const D = seaDepth(), ctr = [-g.rot[0], -g.rot[1]], R = (g.size / 2 - 6) * g.zoom, pxPerCell = R * 3 * Math.PI / 180, c = g.size / 2;
+    // candidates: the deepest water nearest the view first; each is checked against an exact land picture centred on it
+    const cand = [];
+    SEA.forEach((cl, i) => { if (!cl || Math.abs(cl.la) > 55 || D[i] < 2) return; const d = d3.geoDistance(cl.pt, ctr); if (d > 1.3) return; cand.push({ pt: cl.pt, sc: Math.min(D[i] * pxPerCell, 110) - d * 60 }); });
+    cand.sort((p, q) => q.sc - p.sc);
+    let pt = null, kBest = 0;
+    for (const cd of cand.slice(0, 40)) {
+      const M2 = landMask(g, [-cd.pt[0], -cd.pt[1]]);
+      // the scene (ship, coils, rearing head, splash) spans about 70px each side, 62 up and 45 down at full size
+      const k = [1, .8, .65, .5].find(k => M2.clear(c - 72 * k, c - 64 * k, c + 72 * k, c + 46 * k));
+      if (k && k > kBest) { kBest = k; pt = cd.pt; if (k === 1) break; }
+    }
+    if (!pt) { g.monsterOff = 0; done && done(); return; }
+    const S = 1.6 * kBest;
+    flyTo(g, pt, g.zoom, 700);
+    setTimeout(() => { if (T !== tok) { g.monsterOff = 0; return; } runDragon(g, pt, S, done); }, reduce ? 0 : 760);
+  };
+  ready();
+}
+function runDragon(g, H, S, done) {
+  g.monsterOff = performance.now() + 8200;
+  screenFx(g, 4200, (ctx, t, now) => {
+    const sp = scr(g, H); if (!sp) return;
+    // centre the whole scene (ship, coils and rearing head) on the open water
+    const x = sp[0] - 18 * S / 1.6, y = sp[1] + 22 * S / 1.6, wl = y + 6 * S, k = S / 1.6;
+    const rise = t < .22 ? 0 : t < .45 ? ease((t - .22) / .23) : t < .78 ? 1 : 1 - ease((t - .78) / .22);
+    const lunge = t < .5 ? 0 : t < .62 ? ease((t - .5) / .12) : 1, sink = t < .56 ? 0 : Math.min(1, (t - .56) / .14);
+    ctx.save(); ctx.strokeStyle = INK; ctx.lineWidth = 1.1;
+    for (let j = 0; j < 3; j++) { const rr = ((now / 900 + j / 3) % 1); ctx.globalAlpha = (1 - rr) * .55 * (t < .9 ? 1 : (1 - t) / .1); ctx.beginPath(); ctx.ellipse(x + 34 * k, wl, (12 + rr * 40) * k, (3 + rr * 6) * k, 0, 0, 7); ctx.stroke(); }
+    ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, g.size, wl); ctx.clip();
+    if (sink < 1) { ctx.save(); ctx.translate(x, y + sink * 60 * k); ctx.rotate(sink * .5); drawShip(ctx, 0, 0, S, false, now); ctx.restore(); }
+    ctx.translate(x, wl); ctx.scale(k, k);
+    ctx.fillStyle = "#3f6b55"; ctx.strokeStyle = "#2a3d2b"; ctx.lineWidth = 2; ctx.lineJoin = "round";
+    [52, 74, -40].forEach((ox, j) => { const b = Math.sin(now / 260 + j) * 2, r = 11 * rise; if (r < 1) return; ctx.beginPath(); ctx.arc(ox, 2 + b, r, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ox - 4, -r + 4 + b); ctx.lineTo(ox, -r - 3 + b); ctx.lineTo(ox + 4, -r + 4 + b); ctx.stroke(); });
+    if (rise > .02) {
+      const bx = 34, hx = bx + 6 - lunge * 34, hy = -rise * 78 + lunge * 62, jaw = lunge > 0 && lunge < 1 ? .5 : .15 + Math.sin(now / 200) * .05;
+      ctx.beginPath(); ctx.moveTo(bx - 10, 2); ctx.quadraticCurveTo(bx + 18, -30 * rise, hx + 4, hy + 6); ctx.lineTo(hx + 12, hy + 10); ctx.quadraticCurveTo(bx + 30, -24 * rise, bx + 10, 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.save(); ctx.translate(hx, hy); ctx.rotate(-.3 + lunge * 1.1); ctx.scale(-1, 1);
+      ctx.beginPath(); ctx.moveTo(-6, 0); ctx.quadraticCurveTo(4, -14, 22, -8 - jaw * 6); ctx.lineTo(10, -2); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-6, 0); ctx.quadraticCurveTo(6, 8, 20, 4 + jaw * 8); ctx.lineTo(10, -1); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#f6ead0"; ctx.beginPath(); ctx.arc(6, -7, 1.8, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-4, -8); ctx.lineTo(-10, -16); ctx.lineTo(0, -10); ctx.fillStyle = "#3f6b55"; ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+    if (sink > 0 && sink < 1) { ctx.save(); ctx.fillStyle = "#f3e6c4"; ctx.strokeStyle = INK; ctx.lineWidth = 1; for (let j = 0; j < 9; j++) { const a = Math.PI + (j + .5) / 9 * Math.PI, r = (14 + sink * 34) * k; ctx.beginPath(); ctx.arc(x + Math.cos(a) * r, wl + Math.sin(a) * r * .9 + sink * sink * 14 * k, 2.2 * (1 - sink), 0, 7); ctx.fill(); ctx.stroke(); } ctx.restore(); }
+    ctx.save(); ctx.strokeStyle = INK; ctx.globalAlpha = .5 * (1 - t); ctx.beginPath(); ctx.ellipse(x, wl, (40 + t * 10) * k, 5 * k, 0, 0, 7); ctx.stroke(); ctx.restore();
+  }, () => { g.monsterOff = performance.now() + 4000; done && done(); });
+}
+function loseFx(g, done) {
+  if (theme === "jetset") {
+    // the departures board flips to FLIGHT CANCELLED
+    const box = g.cv.parentElement, el = document.createElement("div"); el.className = "cancel";
+    el.innerHTML = ["FLIGHT", "CANCELLED"].map((w, r) => `<div>${[...w].map((ch, i) => `<span style="animation-delay:${(r * 6 + i) * 70}ms">${ch}</span>`).join("")}</div>`).join("");
+    box.appendChild(el); setTimeout(() => { el.remove(); done && done(); }, reduce ? 600 : 3800); return;
+  }
+  if (theme === "atlas") return dragonLoss(g, done);
+  if (theme === "orbit") { const s = (g.sats || [])[(g.sats || []).length - 1]; if (s) s.deadAt = performance.now(); }
+  screenFx(g, 2800, (ctx, t, now) => {
+    const cx = g.size / 2, cy = g.size / 2;
+    if (theme === "orbit") {
+      // the ground dish droops (drawn by drawSats from here on) and the screen flashes NO CONTACT
+      const s = (g.sats || [])[g.sats.length - 1], d = s && scr(g, s.lp); if (!d) return;
+      const on = Math.floor(now / 320) % 2 === 0 || t > .85;
+      ctx.save(); ctx.globalAlpha = t > .85 ? (1 - t) / .15 : 1; ctx.font = "700 13px 'Space Mono', 'Chivo Mono', monospace"; ctx.textAlign = "center";
+      const tx = Math.max(60, Math.min(g.size - 60, d[0])), ty = d[1] + 34;
+      ctx.fillStyle = "rgba(10,6,20,.75)"; ctx.fillRect(tx - 56, ty - 14, 112, 22); ctx.strokeStyle = "#ff4d6d"; ctx.lineWidth = 1.2; ctx.strokeRect(tx - 56, ty - 14, 112, 22);
+      ctx.fillStyle = on ? "#ff4d6d" : "rgba(255,77,109,.35)"; if (on) { ctx.shadowColor = "#ff4d6d"; ctx.shadowBlur = 8; } ctx.fillText("NO CONTACT", tx, ty + 2);
+      ctx.restore();
+    } else {
+      // Classic: the paper plane crumples and tumbles down
+      const y = cy - 30 + t * t * (g.size * .5), crumple = Math.min(1, t / .25);
+      ctx.save(); ctx.translate(cx + Math.sin(t * 10) * 14, y); ctx.rotate(t * 9); ctx.scale(2.2 * (1 - crumple * .45), 2.2 * (1 - crumple * .2)); ctx.globalAlpha = 1 - Math.max(0, t - .75) / .25;
+      planeShape(ctx); ctx.fillStyle = "#fff"; ctx.strokeStyle = "#1d2433"; ctx.lineWidth = 1.2; ctx.fill(); ctx.stroke();
+      if (crumple > .5) { ctx.beginPath(); ctx.moveTo(-6, -4); ctx.lineTo(2, 3); ctx.moveTo(-3, 5); ctx.lineTo(4, -3); ctx.stroke(); }
+      ctx.restore();
+    }
+  }, done);
+}
+
+let raf = 0;
+function kick() { if (!raf) raf = requestAnimationFrame(loop); }
+function loop(now) {
+  raf = 0; let more = false;
+  for (const g of Object.values(GLOBES)) {
+    if (!g.visible()) continue;
+    if (g.anim) { if (g.anim(now)) more = true; else g.anim = null; g.dirty = true; }
+    // effects can start other effects (a landing starts its reveal), so collect those too
+    if (g.fx && g.fx.length) { const list = g.fx; g.fx = []; const keep = list.filter(f => f.update(now) !== false); g.fx = keep.concat(g.fx); g.dirty = true; more = true; if (!g.fx.length) g.moving = false; }
+    if (g.ring) { g.dirty = true; more = true; }
+    if (g.dirty) draw(g);
+  }
+  if (more) kick();
+}
+function flyTo(g, lp, z = g.zoom, dur = 1200, ease = d3.easeCubicInOut) {
+  const r0 = g.rot.slice(), r1 = [-lp[0], -lp[1]], z0 = g.zoom, t0 = performance.now();
+  let d = r1[0] - r0[0]; d = ((d + 540) % 360) - 180;
+  g.moving = true;
+  g.anim = now => { const t = Math.min(1, (now - t0) / (reduce ? 1 : dur)), e = ease(t); g.rot = [r0[0] + d * e, r0[1] + (r1[1] - r0[1]) * e]; g.zoom = z0 + (z - z0) * e; if (t >= 1) g.moving = false; return t < 1; };
+  kick();
+}
+
+
+// ================= HOW TO PLAY: interactive demos, built on the game's own globe and animations =================
+let T = null; // the losing moments check this to know a game hasn't been replaced mid-animation
+function drawRing(g, ctx, now) {
+  if (!g.ring) return; const p = scr(g, g.ring); if (!p) return;
+  const col = THEMES[theme].g.target, t = (now / 1100) % 1;
+  ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.globalAlpha = 1 - t; ctx.beginPath(); ctx.arc(p[0], p[1], 9 + t * 26, 0, 7); ctx.stroke(); ctx.restore();
+}
+const IDX = {}; CN.forEach((c, i) => IDX[c[0]] = i);
+const C_ = iso => CN[IDX[iso]];
+function distKm(a, b) { let i = IDX[a], j = IDX[b]; if (i === j) return 0; if (i > j) [i, j] = [j, i]; return DIST[i * CN.length - i * (i + 1) / 2 + (j - i - 1)]; }
+const fmtKm = d => d === 0 ? "Bordering" : d.toLocaleString("en-AU") + " km";
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const STATUS = d => d === 0 ? ["BORDER", "#ff6b4a"] : d < 1000 ? ["HOT", "#ff6b4a"] : d < 3000 ? ["WARM", "#f9a95a"] : d < 6000 ? ["MILD", "#fcca6e"] : ["COLD", "#9ecbff"];
+const FLAVOUR = {
+  classic: { warm: "🔥 Warmer!", cold: "🧊 Colder", border: "🔥🔥 Bordering!", win: "You found it!", ok: "Correct!", no: "Not quite. It was" },
+  atlas: { warm: "Warmer winds…", cold: "Colder waters…", border: "Hard by its border!", win: "Land ho!", ok: "True", no: "False. 'Twas" },
+  orbit: { warm: "Signal stronger ▲", cold: "Signal weaker ▼", border: "Lock imminent: bordering!", win: "Target acquired", ok: "Confirmed", no: "Negative. Target was" },
+  jetset: { warm: "Closer to your gate", cold: "Wrong terminal", border: "Final call: bordering!", win: "Arrived", ok: "Cleared", no: "Denied. Destination was" }
+};
+// the words that change with the look
+const WORDS = {
+  classic: { name: "Classic", traveller: "a paper plane", travellerCap: "A paper plane", travellerLong: "A paper plane that takes off from your last guess and lands on the next, with a dotted trail.", list: "Guesses", listLower: "guess list", targetCol: "purple", winShort: "a paper plane loops the loop over it", loseShort: "your paper plane crumples and tumbles away", arrive: "A burst of confetti as each guess lands.", win: "A paper plane swoops in and loops the loop over the country.", lose: "The paper plane crumples up and tumbles off the globe.", atmos: "Fair-weather clouds drift slowly from west to east.", coll: "A sticker book that fills up with every country you find.", bigDeco: "drifting clouds", tag: "Sky blue and sunny" },
+  atlas: { name: "Atlas", traveller: "an inked galleon", travellerCap: "An inked galleon", travellerLong: "A galleon sails to the nearest coast, then a horse gallops the rest of the way, leaving hoofprints.", list: "Captain's log", listLower: "captain's log", targetCol: "oxblood red", winShort: "the ship fires a cannon salute from the coast", loseShort: "a sea serpent drags your ship under", arrive: "A brass ship's bell rings with ink flourishes.", win: "The ship drops anchor at the nearest coast and fires a cannon salute, with fireworks over the country.", lose: "A sea serpent rises beside the ship and drags it under the waves.", atmos: "Sea serpents surface now and then in open water.", coll: "Charted lands, each sealed in wax.", bigDeco: "a compass rose and rhumb lines", tag: "Parchment, ink and sea serpents" },
+  orbit: { name: "Orbit", traveller: "a satellite", travellerCap: "A satellite", travellerLong: "A satellite flies along its orbit and beams down to a dish that pops up on the country. It stays there for the rest of the game.", list: "Contacts", listLower: "contacts list", targetCol: "magenta", winShort: "every satellite beams down to it at once", loseShort: "the ground dish droops: NO CONTACT", arrive: "Radar rings ping out from the dish.", win: "Every satellite you've placed beams down to the country at once.", lose: "The beam crackles into static, the dish tips over and NO CONTACT blinks.", atmos: "Green and violet aurora shimmer round the poles.", coll: "Contacts logged on the mission screen.", bigDeco: "mission gauges", tag: "Mission control in deep space" },
+  jetset: { name: "Jet set", traveller: "a jet", travellerCap: "A jet", travellerLong: "A jet takes off from your last guess, climbs, and lands on the next with a vapour trail.", list: "Departures", listLower: "departures board", targetCol: "coral", winShort: "a plane flies past trailing a banner with its name", loseShort: "the departures board flips to FLIGHT CANCELLED", arrive: "A chime goes DING as you land.", win: "A fly-past trailing a banner with the country's name.", lose: "The departures board flips to FLIGHT CANCELLED.", atmos: "City lights twinkle across the night side.", coll: "A passport filling with stamps.", bigDeco: "a NOW BOARDING sign", tag: "Airport lounge, after dark" }
+};
+function applyWords() { const W = WORDS[theme]; document.querySelectorAll("[data-x]").forEach(el => { const v = W[el.dataset.x]; if (v != null) el.textContent = v; }); }
+
+// ---------- globes: only those on screen are drawn ----------
+function guideGlobe(id, opts, onTap) {
+  const g = makeGlobe(id, opts); g.inView = false; g.visible = () => g.inView;
+  new IntersectionObserver(es => es.forEach(e => { g.inView = e.isIntersecting; if (g.inView) { g.dirty = true; kick(); } })).observe(g.cv);
+  const cv = g.cv; let d = null;
+  cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); g.anim = null; d = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), m: 0 }; });
+  cv.addEventListener("pointermove", e => { if (!d) return; d.m = Math.max(d.m, Math.hypot(e.clientX - d.sx, e.clientY - d.sy)); if (d.m < 5) return; const k = 180 / Math.PI / (cv.clientWidth / 2 * g.zoom); g.rot[0] += (e.clientX - d.x) * k; g.rot[1] = Math.max(-85, Math.min(85, g.rot[1] - (e.clientY - d.y) * k)); d.x = e.clientX; d.y = e.clientY; g.dirty = true; kick(); });
+  const up = e => { if (d && onTap && d.m < 6 && performance.now() - d.t < 500 && e.type === "pointerup") { const r = cv.getBoundingClientRect(); onTap((e.clientX - r.left) * g.size / r.width, (e.clientY - r.top) * g.size / r.height); } d = null; };
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  return g;
+}
+let sayT = 0;
+function say(id, text) { const el = $(id); el.textContent = text; el.classList.add("on"); clearTimeout(sayT); sayT = setTimeout(() => el.classList.remove("on"), 2600); }
+
+// ---------- Try a round (the answer is Peru) ----------
+const ANS = "PER", PICKS = ["JPN", "USA", "PAN", "BRA", "PER"];
+const dg = guideGlobe("gDemo", { rot: [150, -5], zoom: 1 });
+let D = null;
+function demoReset() {
+  D = { guesses: [], arrived: [], last: null, busy: false, done: false };
+  dg.fx = []; dg.sats = []; dg.anim = null; dg.colors = {}; dg.rot = [150, -5]; dg.zoom = 1; dg.dirty = true; kick();
+  renderDemo();
+}
+function demoPaint() { const P = THEMES[theme].g; dg.colors = {}; D.arrived.forEach(iso => dg.colors[iso] = iso === ANS ? P.ok : heat(distKm(iso, ANS))); dg.dirty = true; kick(); }
+function renderDemo() {
+  const nxt = PICKS.find(p => !D.guesses.includes(p));
+  $("demoPicks").innerHTML = PICKS.map(p => `<button data-guess="${p}" class="${p === nxt && !D.busy ? "next" : ""}" ${D.guesses.includes(p) || D.busy ? "disabled" : ""}>${esc(NAME[p])}</button>`).join("");
+  const P = THEMES[theme].g, list = D.arrived.map(iso => ({ iso, d: distKm(iso, ANS) })).sort((a, b) => (a.iso === ANS ? -1 : a.d) - (b.iso === ANS ? -1 : b.d));
+  const best = list.find(x => x.iso !== ANS); $("demoClosest").textContent = best && !D.done ? `Closest: ${fmtKm(best.d)}` : "";
+  $("demoList").innerHTML = (list.length && (theme === "jetset" || theme === "orbit") ? `<div class="ledger-h"><span></span><span>${theme === "jetset" ? "Destination" : "Target"}</span><span>Distance</span><span>${theme === "jetset" ? "Status" : "Signal"}</span></div>` : "") +
+    (list.length ? list.map(x => { const win = x.iso === ANS, [stt, sc] = win ? ["ARRIVED", "#4ade80"] : STATUS(x.d), day = D.guesses.indexOf(x.iso) + 1, bars = win ? 5 : Math.max(1, 5 - Math.floor(x.d / 2500)); return `<div class="grow"><i style="background:${win ? P.ok : heat(x.d)};--r:${day * 37}deg"></i><span class="n" data-day="${day}" data-code="${x.iso}">${esc(NAME[x.iso])}</span><span class="k">${win ? "Found it!" : fmtKm(x.d)}</span><span class="st" style="--c:${sc}">${theme === "orbit" ? "▮".repeat(bars) + "▯".repeat(5 - bars) : stt}</span></div>`; }).join("") : `<div class="empty">No guesses yet.</div>`);
+}
+function demoGuess(iso) {
+  if (!D || D.busy || D.done || D.guesses.includes(iso)) return;
+  const prev = D.arrived.filter(x => x !== ANS).length ? Math.min(...D.arrived.filter(x => x !== ANS).map(x => distKm(x, ANS))) : null, last = D.last, game = D;
+  D.guesses.push(iso); D.last = iso; D.busy = true; renderDemo();
+  const d = distKm(iso, ANS), win = iso === ANS, F = FLAVOUR[theme];
+  travel(dg, last ? LP[last] : null, LP[iso], () => {
+    if (D !== game) return;
+    arrivalTouch(dg, LP[iso]);
+    revealCountry(dg, iso, win ? THEMES[theme].g.ok : heat(d), LP[iso], () => {
+      if (D !== game) return;
+      D.arrived.push(iso); D.busy = false; demoPaint(); renderDemo();
+      if (win) { D.done = true; flyTo(dg, LP[ANS], 2.4, 1300); setTimeout(() => { if (D === game) celebrate(dg, LP[ANS], ANS, () => say("demoSay", `${FLAVOUR[theme].win} It's Peru`)); }, 1400); }
+    });
+    if (!win) say("demoSay", d === 0 ? `${NAME[iso]}: ${F.border}` : prev === null ? `${NAME[iso]}: ${fmtKm(d)} away` : d < prev ? `${F.warm} ${fmtKm(d)}` : `${F.cold}: ${fmtKm(d)}`);
+  });
+}
+
+// ---------- the colour scale ----------
+function renderHeat() {
+  const d = +$("heatIn").value, col = heat(d);
+  $("heatBar").style.background = "linear-gradient(90deg," + [15000, 10000, 6000, 3500, 2000, 1000, 400, 0].map(heat).join(",") + ")";
+  $("heatMark").style.left = (100 - d / 150) + "%";
+  $("heatSw").style.background = col; $("heatSw").style.color = col;
+  $("heatKm").textContent = d === 0 ? "Bordering" : d.toLocaleString("en-AU") + " km away";
+  $("heatWord").textContent = d === 0 ? "Scorching: it shares a border" : d < 500 ? "Very hot, and the globe starts to glow" : d < 1200 ? "Hot" : d < 3000 ? "Warm" : d < 8000 ? "Cool" : "Freezing";
+  const st = $("heatStatus"), [s, c] = STATUS(d), bars = Math.max(1, 5 - Math.floor(d / 2500));
+  st.style.setProperty("--c", c);
+  st.textContent = { classic: d < 3000 ? "🔥 warm" : "🧊 cold", atlas: d < 3000 ? "Warm winds" : "Cold waters", orbit: "▮".repeat(bars) + "▯".repeat(5 - bars), jetset: s }[theme];
+}
+const cg = guideGlobe("gClose", { rot: [64, 17], zoom: 1.3 });
+function paintClose() { cg.heat = true; cg.colors = { BRA: heat(0), CHL: heat(320), ARG: heat(0) }; cg.dirty = true; kick(); }
+
+// ---------- hints ----------
+let hintN = 0; const hintRev = [false, false, false], HINT_AT = [3, 6, 10];
+function renderHints() {
+  $("hintN").textContent = hintN;
+  const vals = [`It's in <span class="val">South America</span>`, `From <b style="display:inline">Brazil</b> (your closest), head <span class="val">West ⬅</span>`, `It starts with <span class="val">"P"</span>`];
+  $("hintRows").innerHTML = [["🌍", "Continent"], ["🧭", "Direction"], ["🔤", "First letter"]].map(([ic, t], k) =>
+    `<div class="hintrow"><div class="ic">${ic}</div><div class="bd"><b>${t}</b>${hintRev[k] ? vals[k] : hintN >= HINT_AT[k] ? `<button class="rv" data-hint="${k}">Reveal</button>` : `<span style="color:var(--mute)">Unlocks after ${HINT_AT[k]} guesses (${HINT_AT[k] - hintN} to go)</span>`}</div></div>`).join("");
+}
+
+// ---------- tiny countries and the magnifier ----------
+const tg = guideGlobe("gTiny", { rot: [64, -14], zoom: 2.3 }, (x, y) => {
+  syncProj(tg); const ctr = [-tg.rot[0], -tg.rot[1]]; let best = null, bd = 18;
+  CN.forEach(c => { if (!c[4] || d3.geoDistance(c[2], ctr) > 1.5) return; const p = tg.proj(c[2]), dd = Math.hypot(p[0] - x, p[1] - y); if (dd < bd) { bd = dd; best = c[0]; } });
+  if (!best) { const ll = tg.proj.invert([x, y]); if (ll) for (const f of FEAT_HI) { if (d3.geoDistance(f.cen, ll) > f.rad + .01) continue; if (d3.geoContains(f, ll)) { if (f.iso) best = f.iso; else toast(`${f.oname} isn't one of the ${CN.length} countries`); break; } } }
+  if (best) openMag(best);
+});
+tg.dots = CN.filter(c => c[4]).map(c => [c[2], null]);
+let toastT = 0;
+function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 2200); }
+function openMag(iso) {
+  const c = C_(iso); $("magName").textContent = c[1]; $("magSub").textContent = c[3] + (c[4] ? " · tiny country, magnified" : "");
+  $("magModal").classList.add("on"); requestAnimationFrame(() => drawMag(iso));
+}
+function drawMag(iso) {
+  const cv = $("magCanvas"), P = THEMES[theme].g, s = Math.round(cv.clientWidth) || 280, r = Math.min(devicePixelRatio || 1, 2);
+  cv.width = cv.height = s * r; const c2 = cv.getContext("2d"); c2.setTransform(r, 0, 0, r, 0, 0);
+  const lp = LP[iso], p = d3.geoOrthographic().clipAngle(90).rotate([-lp[0], -lp[1]]).precision(.3);
+  let target = MAIN_POLY[iso]; const b = d3.geoBounds(target);
+  if (Math.max(b[1][0] - b[0][0], b[1][1] - b[0][1]) < .5) { const h = .25; target = { type: "Feature", geometry: { type: "Polygon", coordinates: [[[lp[0] - h, lp[1] - h], [lp[0] - h, lp[1] + h], [lp[0] + h, lp[1] + h], [lp[0] + h, lp[1] - h], [lp[0] - h, lp[1] - h]]] } }; }
+  p.fitExtent([[s * .22, s * .22], [s * .78, s * .78]], target); if (p.scale() < s * .48) p.scale(s * .48).translate([s / 2, s / 2]);
+  const pp = d3.geoPath(p, c2);
+  c2.fillStyle = P.o[1]; c2.fillRect(0, 0, s, s); c2.beginPath(); pp({ type: "Sphere" }); c2.fillStyle = P.o[0]; c2.fill();
+  FEAT_HI.forEach(f => { if (f.iso === iso || d3.geoDistance(f.cen, lp) - f.rad > Math.PI / 2) return; c2.beginPath(); pp(f); c2.fillStyle = P.land; c2.fill(); c2.strokeStyle = P.st; c2.lineWidth = 1; c2.stroke(); });
+  c2.beginPath(); pp(FEAT_BY[iso]); c2.fillStyle = { classic: "#4f97d6", atlas: "#b88a2e", orbit: "#5ef1ff", jetset: "#ffcc33" }[theme]; c2.fill(); c2.strokeStyle = theme === "orbit" || theme === "jetset" ? "#fff" : "#1d2433"; c2.lineWidth = 2; c2.stroke();
+  const pt = p(lp); if (pt) { c2.beginPath(); c2.arc(pt[0], pt[1], s * .2, 0, 7); c2.setLineDash([6, 6]); c2.strokeStyle = theme === "orbit" || theme === "jetset" ? "rgba(255,255,255,.5)" : "rgba(29,36,51,.45)"; c2.lineWidth = 2; c2.stroke(); c2.setLineDash([]); }
+}
+
+// ---------- Type it ----------
+const TYPE_POOL = ["KEN", "VNM", "NOR", "MAR", "NZL", "CHL", "EGY", "MNG", "ITA", "MDG"];
+const yg = guideGlobe("gType", { rot: [-LP.KEN[0], -LP.KEN[1]], zoom: 2 });
+let Y = { cur: "KEN", done: false };
+function paintType() { const P = THEMES[theme].g; yg.colors = { [Y.cur]: Y.done === "ok" ? P.ok : Y.done === "no" ? "#d83a2c" : P.target }; yg.dirty = true; kick(); }
+const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+function typeSuggest() {
+  const q = norm($("typeIn").value); if (!q) return $("typeSug").innerHTML = "";
+  const hits = CN.filter(c => norm(c[1]).startsWith(q) || (c[6] || []).some(a => norm(a).startsWith(q))).slice(0, 4);
+  $("typeSug").innerHTML = hits.map(c => `<button data-type="${c[0]}">${esc(c[1])}</button>`).join("");
+}
+function typeAnswer(iso) {
+  if (Y.done || !iso) return; const ok = iso === Y.cur, F = FLAVOUR[theme];
+  Y.done = ok ? "ok" : "no"; paintType(); $("typeSug").innerHTML = ""; $("typeIn").value = "";
+  $("typeRes").className = "hp-res " + Y.done; $("typeRes").innerHTML = `<div class="v">${ok ? F.ok : `${esc(NAME[iso])}? ${F.no}`}</div><div class="big">${esc(NAME[Y.cur])}</div>`;
+}
+function typeNext() {
+  const before = Y.cur; let n; do { n = TYPE_POOL[Math.random() * TYPE_POOL.length | 0]; } while (n === before);
+  Y = { cur: n, done: false, landing: true }; $("typeRes").innerHTML = ""; yg.colors = {}; yg.dirty = true;
+  travel(yg, LP[before], LP[n], () => { arrivalTouch(yg, LP[n]); revealCountry(yg, n, THEMES[theme].g.target, LP[n], () => paintType()); flyTo(yg, LP[n], 2, 800); });
+}
+
+// ---------- Game show ----------
+const SHOW_Q = [["CHE", ["AUT", "CHE", "LIE", "SVN"]], ["PER", ["BOL", "ECU", "PER", "COL"]], ["VNM", ["LAO", "THA", "KHM", "VNM"]], ["KEN", ["TZA", "KEN", "ETH", "UGA"]], ["NOR", ["SWE", "NOR", "FIN", "DNK"]]];
+const sg = guideGlobe("gShowD", { rot: [-LP.CHE[0], -LP.CHE[1]], zoom: 2.6 });
+let S = { i: 0, phase: "ask", pick: -1 };
+function paintShowD() { const P = THEMES[theme].g, ans = SHOW_Q[S.i][0]; sg.colors = S.landing ? {} : { [ans]: S.phase === "reveal" ? (S.ok ? P.ok : "#d83a2c") : P.target }; sg.dirty = true; kick(); }
+function renderShowD() {
+  $("showOpts").innerHTML = SHOW_Q[S.i][1].map((iso, k) => `<button class="opt" data-sopt="${k}"><span class="k">${"ABCD"[k]}</span>${esc(NAME[iso])}</button>`).join("");
+  $("showConfirm").classList.remove("on"); $("showDrum").classList.remove("on"); $("showMsg").textContent = "Pick your answer"; paintShowD();
+}
+function showPick(k) { if (S.phase !== "ask" && S.phase !== "confirm") return; S.phase = "confirm"; S.pick = k; [...$("showOpts").children].forEach((b, i) => b.classList.toggle("sel", i === k)); $("showMsg").textContent = `${NAME[SHOW_Q[S.i][1][k]]}… is that your final answer?`; $("showConfirm").classList.add("on"); }
+function showFinal() {
+  if (S.phase !== "confirm") return; S.phase = "suspense"; $("showConfirm").classList.remove("on");
+  [...$("showOpts").children].forEach((b, i) => { b.classList.remove("sel"); b.classList.toggle("fade", i !== S.pick); b.classList.toggle("locked", i === S.pick); });
+  $("showMsg").textContent = "Drumroll please…"; const bar = $("showDrum").firstElementChild, dur = reduce ? 300 : 2200; $("showDrum").classList.add("on");
+  bar.style.transition = "none"; bar.style.width = 0; requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transition = `width ${dur}ms linear`; bar.style.width = "100%"; }));
+  const s0 = S; setTimeout(() => { if (S !== s0) return; S.phase = "reveal"; $("showDrum").classList.remove("on");
+    const [ans, opts] = SHOW_Q[S.i], ok = opts[S.pick] === ans, btns = [...$("showOpts").children], ri = opts.indexOf(ans); S.ok = ok;
+    btns[S.pick].classList.remove("locked"); btns[S.pick].classList.add(ok ? "right" : "wrong"); if (!ok) { btns[ri].classList.remove("fade"); btns[ri].classList.add("right"); }
+    const st = $("showStamp"); st.className = "stamp " + (ok ? "ok" : "no"); st.textContent = THEMES[theme].stamp[ok ? 0 : 1]; void st.offsetWidth; st.classList.add("go");
+    $("showMsg").textContent = ok ? `Yes! It's ${NAME[ans]}` : `It was ${NAME[ans]}`; paintShowD(); }, dur);
+}
+function showNext() {
+  const before = SHOW_Q[S.i][0]; S = { i: (S.i + 1) % SHOW_Q.length, phase: "ask", pick: -1, landing: true }; renderShowD();
+  const ans = SHOW_Q[S.i][0], s0 = S;
+  travel(sg, LP[before], LP[ans], () => { if (S !== s0) return; arrivalTouch(sg, LP[ans]); revealCountry(sg, ans, THEMES[theme].g.target, LP[ans], () => { if (S === s0) { S.landing = false; paintShowD(); } }); flyTo(sg, LP[ans], 2.6, 800); });
+}
+
+// ---------- the theme theatre ----------
+const THEATRE = ["FRA", "EGY", "IND", "JPN", "AUS", "BRA", "MEX", "KEN", "CAN", "ARG", "TUR", "IDN"];
+const hg = guideGlobe("gTheatre", { rot: [-LP.FRA[0], -LP.FRA[1]], zoom: 1.2 });
+let thHere = "FRA", thBusy = false;
+function theatre(kind) {
+  if (thBusy) return; thBusy = true;
+  [...$("theatreBtns").children].forEach(b => b.classList.toggle("on", b.dataset.play === kind));
+  const done = () => { thBusy = false; [...$("theatreBtns").children].forEach(b => b.classList.remove("on")); };
+  hg.fx = []; hg.anim = null;
+  if (kind === "journey" || kind === "arrive") {
+    let to; do { to = THEATRE[Math.random() * THEATRE.length | 0]; } while (to === thHere || (kind === "arrive" && d3.geoDistance(LP[to], LP[thHere]) > 1));
+    const from = thHere; thHere = to;
+    hg.colors = {};
+    return travel(hg, LP[from], LP[to], () => { arrivalTouch(hg, LP[to]); revealCountry(hg, to, heat(1200), LP[to], () => { hg.colors = { [to]: heat(1200) }; setTimeout(done, 600); }); });
+  }
+  if (theme === "orbit" && !(hg.sats || []).length) { hg.sats = [{ park: parkOf(LP[thHere]), lp: LP[thHere], born: -9999, flying: false }]; }
+  if (theme === "orbit") (hg.sats || []).forEach(s => delete s.deadAt);
+  hg.colors = { [thHere]: kind === "win" ? THEMES[theme].g.ok : THEMES[theme].g.target };
+  flyTo(hg, LP[thHere], 1.4, 600);
+  setTimeout(() => (kind === "win" ? celebrate : (g, lp, iso, cb) => loseFx(g, cb))(hg, LP[thHere], thHere, () => setTimeout(done, 400)), 650);
+}
+function renderLooks() {
+  $("lookCards").innerHTML = Object.entries(THEMES).map(([k, v]) => `<button class="card hp-look ${k === theme ? "on" : ""}" data-look="${k}"><div class="sw" style="background:${v.sw}"></div><b>${WORDS[k].name}</b><span>${WORDS[k].tag}</span><small>${k === theme ? "You're wearing this one" : "Try this look"}</small></button>`).join("");
+}
+
+// ---------- switching looks: the new one spreads out from the tapped chip ----------
+function buildLogo() {
+  if (theme === "jetset") $("logo").innerHTML = [..."GLOBLE"].map((c, i) => `<span class="flap" style="animation-delay:${i * 70}ms">${c}</span>`).join("");
+  else $("logo").innerHTML = `Glob<span>le</span>`;
+  $("themes").innerHTML = Object.entries(THEMES).map(([k, v]) => `<button class="tchip ${k === theme ? "on" : ""}" data-theme="${k}" aria-pressed="${k === theme}"><i style="background:${v.sw}"></i>${v.name}</button>`).join("");
+}
+function applyTheme(k) {
+  if (k === "atlas") setTimeout(() => buildSea(false), 300);
+  theme = k; document.documentElement.dataset.theme = k;
+  try { localStorage.setItem("globle.theme", k); } catch (e) {}
+  buildDeco(); buildLogo(); applyWords(); renderLooks(); renderHeat(); renderDemo(); demoPaint(); paintClose(); paintType(); paintShowD();
+  // a satellite parked over a country only belongs to Orbit
+  [dg, hg, yg, sg].forEach(g => { g.fx = []; if (k !== "orbit") g.sats = []; }); thBusy = false;
+  if (D) D.busy = false; renderDemo();
+  Object.values(GLOBES).forEach(g => g.dirty = true); kick();
+}
+function switchTheme(k, btn) {
+  if (k === theme) return;
+  if (!document.startViewTransition || reduce) return applyTheme(k);
+  const r = btn.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  // the old page (old words included) stays until the circle has passed over it
+  const vt = document.startViewTransition(() => { applyTheme(k); Object.values(GLOBES).forEach(g => g.visible() && draw(g)); });
+  vt.ready.then(() => document.documentElement.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${end}px at ${x}px ${y}px)`] }, { duration: 1100, easing: "cubic-bezier(.6,0,.3,1)", pseudoElement: "::view-transition-new(root)" }));
+}
+
+// ---------- taps ----------
+document.addEventListener("click", e => {
+  const t = e.target;
+  const th = t.closest("[data-theme].tchip"); if (th) return switchTheme(th.dataset.theme, th);
+  const lk = t.closest("[data-look]"); if (lk) { switchTheme(lk.dataset.look, lk); return; }
+  const gs = t.closest("[data-guess]"); if (gs) return demoGuess(gs.dataset.guess);
+  if (t.closest("#demoReset")) return demoReset();
+  const hb = t.closest("[data-hint]"); if (hb) { hintRev[+hb.dataset.hint] = true; return renderHints(); }
+  if (t.closest("#hintPlus")) { hintN = Math.min(12, hintN + 1); return renderHints(); }
+  if (t.closest("#hintMinus")) { hintN = Math.max(0, hintN - 1); hintRev.forEach((v, k) => { if (hintN < HINT_AT[k]) hintRev[k] = false; }); return renderHints(); }
+  if (t.closest("[data-close]") || t.id === "magModal") return $("magModal").classList.remove("on");
+  const ty = t.closest("[data-type]"); if (ty) return typeAnswer(ty.dataset.type);
+  if (t.closest("#typeGo")) { const q = norm($("typeIn").value), hit = CN.find(c => norm(c[1]) === q) || CN.find(c => norm(c[1]).startsWith(q) || (c[6] || []).some(a => norm(a).startsWith(q))); if (q && hit) typeAnswer(hit[0]); else if (q) toast("Not a country I know. Check the spelling"); return; }
+  if (t.closest("#typeAgain")) return typeNext();
+  const so = t.closest("[data-sopt]"); if (so) return showPick(+so.dataset.sopt);
+  if (t.closest("#showThink")) { S.phase = "ask"; [...$("showOpts").children].forEach(b => b.classList.remove("sel")); $("showConfirm").classList.remove("on"); $("showMsg").textContent = "Take your time…"; return; }
+  if (t.closest("#showFinal")) return showFinal();
+  if (t.closest("#showAgain")) return showNext();
+  const pl = t.closest("[data-play]"); if (pl) return theatre(pl.dataset.play);
+});
+$("typeIn").addEventListener("input", typeSuggest);
+$("typeIn").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("typeGo").click(); } });
+$("heatIn").addEventListener("input", renderHeat);
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("magModal").classList.remove("on"); });
+addEventListener("resize", () => { Object.values(GLOBES).forEach(g => g.dirty = true); kick(); });
+
+// ---------- start ----------
+document.documentElement.dataset.theme = theme;
+buildDeco(); buildLogo(); applyWords(); renderLooks();
+demoReset(); renderHeat(); paintClose(); renderHints(); paintType(); renderShowD();
+if (theme === "atlas") setTimeout(() => buildSea(false), 300);
+
+}
+</script>
 </body>
 </html>
