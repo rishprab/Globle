@@ -1185,8 +1185,8 @@ function drawHorse(ctx, x, y, s, flip, now) {
   ctx.restore();
 }
 // a horseshoe-shaped print
-function hoofprint(ctx, x, y, ang, a) {
-  ctx.save(); ctx.translate(x, y); ctx.rotate(ang + Math.PI / 2); ctx.strokeStyle = `rgba(59,42,23,${a})`; ctx.lineWidth = 1.5; ctx.lineCap = "round";
+function hoofprint(ctx, x, y, ang, a, k = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang + Math.PI / 2); ctx.scale(k, k); ctx.strokeStyle = `rgba(59,42,23,${a})`; ctx.lineWidth = 1.5; ctx.lineCap = "round";
   ctx.beginPath(); ctx.arc(0, 0, 2.8, Math.PI * .2, Math.PI * .8, true); ctx.stroke(); ctx.restore();
 }
 
@@ -1245,22 +1245,91 @@ function planeTrip(g, a, b, onArrive) {
     }
   };
 }
+// ---------- how much room a traveller has: distance to the nearest coast, and the size of the land underfoot ----------
+let COAST = null;
+function coastPts() {
+  if (COAST) return COAST; const out = [], r = Math.PI / 180;
+  const add = p => { const l = p[0] * r, f = p[1] * r; out.push(Math.cos(f) * Math.cos(l), Math.cos(f) * Math.sin(l), Math.sin(f)); };
+  FEAT_LO.forEach(f => { const g = f.geometry, polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
+    polys.forEach(p => p.forEach(ring => { for (let i = 1; i < ring.length; i++) { const a = ring[i - 1], b = ring[i], d = d3.geoDistance(a, b), n = Math.max(1, Math.ceil(d / .008)), ip = d3.geoInterpolate(a, b); for (let k = 0; k < n; k++) add(ip(k / n)); } })); });
+  return COAST = new Float64Array(out);
+}
+// angular distance (radians) from a point at sea to the nearest shore
+function clearance(pt) {
+  const C = coastPts(), r = Math.PI / 180, l = pt[0] * r, f = pt[1] * r, x = Math.cos(f) * Math.cos(l), y = Math.cos(f) * Math.sin(l), z = Math.sin(f);
+  let best = -1; for (let i = 0; i < C.length; i += 3) { const d = C[i] * x + C[i + 1] * y + C[i + 2] * z; if (d > best) best = d; }
+  return Math.acos(Math.min(1, best));
+}
+// the rough width (radians) of the country underfoot, from its area
+function landWidth(pt) {
+  for (const f of FEAT_LO) { if (!f.iso || d3.geoDistance(f.cen, pt) > f.rad + .01) continue; if (d3.geoContains(f, pt)) { const c = C_(f.iso); return Math.sqrt(c[5]) / 6371; } }
+  for (const c of CN) if (c[4] && d3.geoDistance(c[2], pt) < .02) return Math.sqrt(c[5]) / 6371;
+  return null;
+}
+// smooth a per-sample value so a size change starts a little before the narrow bit and eases out after it
+function easeAlong(vals, w) { const n = vals.length, mins = vals.map((_, i) => { let m = Infinity; for (let k = Math.max(0, i - w); k <= Math.min(n - 1, i + w); k++) m = Math.min(m, vals[k]); return m; }); return mins.map((_, i) => { let s = 0, c = 0; for (let k = Math.max(0, i - w); k <= Math.min(n - 1, i + w); k++) { s += mins[k]; c++; } return s / c; }); }
+const globeR = g => (g.size / 2 - 6) * g.zoom;
+// the ship is about 52px long at full size; keep it inside the water around it
+const shipScale = (g, clr) => Math.max(.3, Math.min(.85, clr * globeR(g) * .8 / 26));
+// the horse is about 30px long at full size; keep it to half the width of the country it's crossing
+const horseScale = (g, w) => Math.max(.32, Math.min(.75, w * globeR(g) * .5 / 30));
+// dry land, judged against the full-detail map you see when zoomed in (any land drawn, countries or not)
+const onLand = p => FEAT_HI.some(f => d3.geoDistance(f.cen, p) <= f.rad + .01 && d3.geoContains(f, p));
+// which country a label point belongs to (journeys are given points, not names)
+const ISO_AT = new Map(CN.map(c => [c[2].join(","), c[0]]));
+const isoAt = p => ISO_AT.get(p.join(","));
+const seaFrac = pts => { let sea = 0, n = 0; for (let i = 1; i < pts.length - 1; i += Math.max(1, Math.floor(pts.length / 14))) { n++; if (isSea(pts[i])) sea++; } return n ? sea / n : 0; };
+
 function voyage(g, a, b, onArrive) {
   if (!SEA) buildSea(true);
   const legs = [], dd = d3.geoDistance(a, b);
   const sa = nearestSea(a), sb = nearestSea(b);
-  if (dd < .16 || sa === sb) legs.push({ k: "ride", pts: wiggle(a, b) });
-  else {
-    const route = smooth(seaRoute(sa, sb)), seaLen = sample(route, 10).L + d3.geoDistance(a, route[0]) + d3.geoDistance(route[route.length - 1], b);
-    // a long way round by sea for somewhere just over the border? Ride there instead
-    if (seaLen > dd * 2.2) { legs.push({ k: "ride", pts: wiggle(a, b) }); }
+  // Dry land is judged against the full-detail map at ~25 km steps. The start and end points are a
+  // country's own label point, so they always count as land (tiny island countries aren't in that map)
+  const dry = p => d3.geoDistance(p, a) < .012 || d3.geoDistance(p, b) < .012 || onLand(p);
+  const dense = (p, q) => gc(p, q, Math.max(6, Math.ceil(d3.geoDistance(p, q) / .004)));
+  const evenly = pts => sample(pts, Math.max(6, Math.ceil(sample(pts, 4).L / .004)));
+  // a horse trail never touches water: the winding one if it stays dry, else the straight one, else none.
+  // It's returned as the exact, evenly spaced points that were checked, and the horse is drawn along those
+  const landTrail = (p, q) => { const w = evenly(wiggle(p, q, 40)); if (w.every(dry)) return w; const st = dense(p, q); return st.every(dry) ? st : null; };
+  // horseback only when it's dry land all the way, and the countries are neighbours (within 300 km, border to border),
+  // or close together (under ~1,000 km), or a little further but only reachable by sea with an absurd detour.
+  // Anything further apart sails, however roundabout
+  const ia = isoAt(a), ib = isoAt(b), near = ia && ib && distKm(ia, ib) <= 300;
+  let ride = dd < .16 || (near && dd < .6) || dd < .35 ? landTrail(a, b) : null;
+  let route = null;
+  if (ride && dd >= .16 && !near) { route = smooth(seaRoute(sa, sb)); const seaLen = sample(route, 10).L + d3.geoDistance(a, route[0]) + d3.geoDistance(route[route.length - 1], b); if (seaLen <= dd * 2.5) ride = null; }
+  // a dry stretch of trail on horseback: winding if that stays dry, otherwise the straight (already dry) line
+  const rideLeg = pts => { const w = landTrail(pts[0], pts[pts.length - 1]); legs.push({ k: "ride", pts: w || pts }); };
+  if (ride) legs.push({ k: "ride", pts: ride });
+  else if (sa === sb || (near && dd < .6)) {
+    // neighbours across a strait (or sharing the same stretch of sea): gallop to the last bit of shore,
+    // sail straight across, and gallop on from the first bit of shore on the far side
+    const line = dense(a, b), wet = line.map(p => !dry(p)), i0 = wet.indexOf(true), i1 = wet.lastIndexOf(true);
+    if (i0 < 0) legs.push({ k: "ride", pts: line });
     else {
-    if (d3.geoDistance(a, route[0]) > .03) legs.push({ k: "ride", pts: wiggle(a, route[0], 24) });
-    legs.push({ k: "sail", pts: route });
-    if (d3.geoDistance(route[route.length - 1], b) > .02) legs.push({ k: "ride", pts: wiggle(route[route.length - 1], b, 30) });
+      if (i0 > 1) rideLeg(line.slice(0, i0));
+      legs.push({ k: "sail", pts: line.slice(Math.max(0, i0 - 1), i1 + 2) });
+      if (i1 < line.length - 2) rideLeg(line.slice(i1 + 1));
     }
+  } else {
+    route = route || smooth(seaRoute(sa, sb));
+    // the ship sails right up to the coast at each end; the horse only ever starts and stops on dry land
+    const out = dense(a, route[0]), j0 = out.findIndex(p => !dry(p));
+    const home = dense(route[route.length - 1], b), wetHome = home.map(p => !dry(p)), k1 = wetHome.lastIndexOf(true);
+    const sail = [];
+    if (j0 > 1) { rideLeg(out.slice(0, j0)); sail.push(...out.slice(j0 - 1)); } else if (j0 < 0) { rideLeg(out); } else sail.push(...out);
+    sail.push(...route);
+    if (k1 >= 0) sail.push(...home.slice(0, Math.min(home.length, k1 + 2)));
+    legs.push({ k: "sail", pts: sail });
+    if (k1 < home.length - 2) rideLeg(home.slice(k1 + 1));
   }
-  legs.forEach(l => { l.s = sample(l.pts, Math.max(20, Math.round(d3.geoDistance(l.pts[0], l.pts[l.pts.length - 1]) * 120 + l.pts.length))); l.dur = reduce ? 1 : l.k === "sail" ? Math.min(4200, 900 + l.s.L * 1500) : Math.min(2000, 600 + l.s.L * 3200); });
+  legs.forEach(l => { l.s = l.k === "ride" ? Object.assign(l.pts.slice(), { L: sample(l.pts, 4).L }) : sample(l.pts, Math.max(20, Math.round(d3.geoDistance(l.pts[0], l.pts[l.pts.length - 1]) * 120 + l.pts.length))); l.dur = reduce ? 1 : l.k === "sail" ? Math.min(4200, 900 + l.s.L * 1500) : Math.min(2000, 600 + l.s.L * 3200); });
+  legs.forEach(l => {
+    if (l.k === "sail") l.room = easeAlong(l.s.map(clearance), 4);
+    else { let last = null; const w = l.s.map(p => { const v = landWidth(p); if (v != null) last = v; return v; }); const fill = w.map(v => v ?? last ?? .1); l.room = easeAlong(fill, 3); }
+  });
+  const roomAt = (L, t) => { const n = L.room.length - 1, x = t * n, i = Math.min(n - 1, Math.floor(x)), f = x - i; return n < 1 ? L.room[0] : L.room[i] * (1 - f) + L.room[i + 1] * f; };
   const total = legs.reduce((s, l) => s + l.dur, 0), t0 = performance.now(), far = legs.some(l => l.k === "sail" && l.s.L > .5);
   let arrived = false, fadeT = 0;
   const where = now => { let e = Math.max(0, now - t0); for (let i = 0; i < legs.length; i++) { if (e <= legs[i].dur || i === legs.length - 1) return [i, Math.min(1, e / legs[i].dur)]; e -= legs[i].dur; } };
@@ -1282,15 +1351,17 @@ function voyage(g, a, b, onArrive) {
         } else {
           // hoofprints spaced out along the trail on screen, alternating either side
           let acc = 0, side = 1, prev = null;
-          for (let j = 0; j <= upto; j++) { const p = scr(g, L.s[j]); if (!p) { prev = null; continue; } if (prev) { const dx = p[0] - prev[0], dy = p[1] - prev[1]; acc += Math.hypot(dx, dy); if (acc >= 11) { acc = 0; side = -side; const ang = Math.atan2(dy, dx); hoofprint(ctx, p[0] - Math.sin(ang) * side * 3, p[1] + Math.cos(ang) * side * 3, ang, .85 * fade); } } prev = p; }
+          for (let j = 0; j <= upto; j++) { const p = scr(g, L.s[j]); if (!p) { prev = null; continue; } if (prev) { const dx = p[0] - prev[0], dy = p[1] - prev[1]; acc += Math.hypot(dx, dy); const hk = horseScale(g, L.room[Math.min(L.room.length - 1, Math.round(j / (L.s.length - 1) * (L.room.length - 1)))]) / .75; if (acc >= 11 * hk) { acc = 0; side = -side; const ang = Math.atan2(dy, dx); hoofprint(ctx, p[0] - Math.sin(ang) * side * 3 * hk, p[1] + Math.cos(ang) * side * 3 * hk, ang, .85 * fade, hk); } } prev = p; }
         }
       });
       if (arrived && now - fadeT > 1000) return;
       const L = legs[li], p = scr(g, at(L.s, t)), q = scr(g, at(L.s, Math.min(1, t + .02))) || p;
       if (!p) return;
       ctx.globalAlpha = arrived ? Math.max(0, 1 - (now - fadeT) / 1000) : 1;
-      if (L.k === "sail") drawShip(ctx, p[0], p[1] + 2, .85, q[0] < p[0], now);
-      else drawHorse(ctx, p[0], p[1] + 2, .75, q[0] < p[0], now);
+      // sized to the room around it: smaller through straits and over small countries
+      const room = roomAt(L, t);
+      if (L.k === "sail") { const k = shipScale(g, room); drawShip(ctx, p[0], p[1] + 2 * k / .85, k, q[0] < p[0], now); }
+      else { const k = horseScale(g, room); drawHorse(ctx, p[0], p[1] + 2 * k / .75, k, q[0] < p[0], now); }
       ctx.globalAlpha = 1;
     }
   };
