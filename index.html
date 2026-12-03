@@ -1082,25 +1082,60 @@ function landWidth(pt) {
 // smooth a per-sample value so a size change starts a little before the narrow bit and eases out after it
 function easeAlong(vals, w) { const n = vals.length, mins = vals.map((_, i) => { let m = Infinity; for (let k = Math.max(0, i - w); k <= Math.min(n - 1, i + w); k++) m = Math.min(m, vals[k]); return m; }); return mins.map((_, i) => { let s = 0, c = 0; for (let k = Math.max(0, i - w); k <= Math.min(n - 1, i + w); k++) { s += mins[k]; c++; } return s / c; }); }
 const globeR = g => (g.size / 2 - 6) * g.zoom;
-// the ship is about 52px long at full size; keep it inside the water around it
-const shipScale = (g, clr) => Math.max(.3, Math.min(.85, clr * globeR(g) * .8 / 26));
-// the horse is about 30px long at full size; keep it to half the width of the country it's crossing
-const horseScale = (g, w) => Math.max(.32, Math.min(.75, w * globeR(g) * .5 / 30));
-// dry land, judged against the full-detail map you see when zoomed in (any land drawn, countries or not)
-const onLand = p => FEAT_HI.some(f => d3.geoDistance(f.cen, p) <= f.rad + .01 && d3.geoContains(f, p));
+// Dry land, judged against the full-detail map (any land drawn, countries or not). The map is painted once into
+// a grid of ~14 km squares, so each check is a single lookup instead of a polygon test
+let LANDR = null;
+// the narrow sea passages ships really use: Gibraltar, the Dardanelles, Marmara and Bosphorus, Kerch, and the Danish straits
+const STRAITS = [
+  [[-6.3, 35.92], [-5.6, 35.95], [-5.2, 36.05]],
+  [[26.05, 39.98], [26.4, 40.2], [26.7, 40.42], [27.4, 40.62], [28.4, 40.85], [29.0, 41.02], [29.08, 41.18], [29.15, 41.26]],
+  [[36.45, 45.12], [36.55, 45.3], [36.65, 45.45]],
+  [[12.2, 56.15], [12.63, 56.0], [12.7, 55.7], [12.85, 55.35]],
+  [[11.0, 56.0], [10.95, 55.6], [10.95, 55.2], [10.85, 54.85]],
+  [[9.9, 55.6], [9.75, 55.35], [10.0, 54.95]]
+];
+function landRaster() {
+  if (LANDR) return LANDR;
+  const W = 2880, H = 1440, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const c = cv.getContext("2d", { willReadFrequently: true }), pr = d3.geoEquirectangular().scale(W / (2 * Math.PI)).translate([W / 2, H / 2]).precision(.1), path = d3.geoPath(pr, c);
+  // each shape painted on its own, so enclaves (Lesotho inside South Africa) stay land
+  c.fillStyle = "#000"; FEAT_HI.forEach(f => { c.beginPath(); path(f); c.fill(); });
+  // straits too narrow for this grid are cut back in as water channels, so ships can still use them
+  c.globalCompositeOperation = "destination-out"; c.lineWidth = 3; c.lineCap = "round"; c.lineJoin = "round";
+  STRAITS.forEach(line => { c.beginPath(); line.forEach((p, i) => { const q = pr(p); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }); c.stroke(); });
+  c.globalCompositeOperation = "source-over";
+  const d = c.getImageData(0, 0, W, H).data, m = new Uint8Array(W * H); for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] > 127 ? 1 : 0;
+  cv.width = cv.height = 1;
+  return LANDR = { W, H, m };
+}
+const onLand = p => { const R = landRaster(), x = Math.floor((p[0] + 180) / 360 * R.W), y = Math.max(0, Math.min(R.H - 1, Math.floor((90 - p[1]) / 180 * R.H))); return R.m[y * R.W + ((x % R.W) + R.W) % R.W] === 1; };
 // which country a label point belongs to (journeys are given points, not names)
 const ISO_AT = new Map(CN.map(c => [c[2].join(","), c[0]]));
 const isoAt = p => ISO_AT.get(p.join(","));
 const seaFrac = pts => { let sea = 0, n = 0; for (let i = 1; i < pts.length - 1; i += Math.max(1, Math.floor(pts.length / 14))) { n++; if (isSea(pts[i])) sea++; } return n ? sea / n : 0; };
 
+
 function voyage(g, a, b, onArrive) {
   if (!SEA) buildSea(true);
   const legs = [], dd = d3.geoDistance(a, b);
-  const sa = nearestSea(a), sb = nearestSea(b);
   // Dry land is judged against the full-detail map at ~25 km steps. The start and end points are a
   // country's own label point, so they always count as land (tiny island countries aren't in that map)
   const dry = p => d3.geoDistance(p, a) < .012 || d3.geoDistance(p, b) < .012 || onLand(p);
   const dense = (p, q) => gc(p, q, Math.max(6, Math.ceil(d3.geoDistance(p, q) / .004)));
+  // Where the ship sets off and lands: the nearest stretch of sea where the line to the country crosses one coastline
+  // and nothing else (so no sailing over a peninsula, and no landing across a lake the horse would have to swim)
+  const coastCell = (p, outbound) => {
+    const cand = []; SEA.forEach((c, i) => { if (!c || inCaspian(c.pt)) return; const d = d3.geoDistance(c.pt, p); if (d < .7) cand.push([d, i]); });
+    cand.sort((x, y) => x[0] - y[0]);
+    for (const [, i] of cand.slice(0, 80)) {
+      const wet = dense(p, SEA[i].pt).map(q => !dry(q)); if (!outbound) wet.reverse();
+      const f = outbound ? wet.indexOf(true) : wet.lastIndexOf(true);
+      if (f < 0) continue;
+      if (outbound ? wet.slice(f).every(Boolean) : wet.slice(0, f + 1).every(Boolean)) return i;
+    }
+    return nearestSea2(p);
+  };
+  const sa = coastCell(a, true), sb = coastCell(b, false);
   const evenly = pts => sample(pts, Math.max(6, Math.ceil(sample(pts, 4).L / .004)));
   // a horse trail never touches water: the winding one if it stays dry, else the straight one, else none.
   // It's returned as the exact, evenly spaced points that were checked, and the horse is drawn along those
@@ -1111,9 +1146,14 @@ function voyage(g, a, b, onArrive) {
   const ia = isoAt(a), ib = isoAt(b), near = ia && ib && distKm(ia, ib) <= 300;
   let ride = dd < .16 || (near && dd < .6) || dd < .35 ? landTrail(a, b) : null;
   let route = null;
-  if (ride && dd >= .16 && !near) { route = smooth(seaRoute(sa, sb)); const seaLen = sample(route, 10).L + d3.geoDistance(a, route[0]) + d3.geoDistance(route[route.length - 1], b); if (seaLen <= dd * 2.5) ride = null; }
+  if (ride && dd >= .16 && !near) { route = seaRoute2(sa, sb); route = route ? smooth(route, 2) : [SEA[sa].pt, SEA[sb].pt]; const seaLen = sample(route, 10).L + d3.geoDistance(a, route[0]) + d3.geoDistance(route[route.length - 1], b); if (seaLen <= dd * 2.5) ride = null; }
   // a dry stretch of trail on horseback: winding if that stays dry, otherwise the straight (already dry) line
   const rideLeg = pts => { const w = landTrail(pts[0], pts[pts.length - 1]); legs.push({ k: "ride", pts: w || pts }); };
+  // neighbours with water between them in a straight line: look for a way round on land before taking a boat
+  if (!ride && near && dd < .6) {
+    const path = fineSeaPath(a, b, 1, true) || fineSeaPath(a, b, 3, true);
+    if (path && sample(path, 4).L <= dd * 1.8) { const sm = evenly(smooth(path, 2)), raw = evenly(path); ride = sm.every(dry) ? sm : raw.every(dry) ? raw : null; }
+  }
   if (ride) legs.push({ k: "ride", pts: ride });
   else if (sa === sb || (near && dd < .6)) {
     // neighbours across a strait (or sharing the same stretch of sea): gallop to the last bit of shore,
@@ -1126,7 +1166,7 @@ function voyage(g, a, b, onArrive) {
       if (i1 < line.length - 2) rideLeg(line.slice(i1 + 1));
     }
   } else {
-    route = route || smooth(seaRoute(sa, sb));
+    if (!route) { route = seaRoute2(sa, sb); route = route ? smooth(route, 2) : [SEA[sa].pt, SEA[sb].pt]; }
     // the ship sails right up to the coast at each end; the horse only ever starts and stops on dry land
     const out = dense(a, route[0]), j0 = out.findIndex(p => !dry(p));
     const home = dense(route[route.length - 1], b), wetHome = home.map(p => !dry(p)), k1 = wetHome.lastIndexOf(true);
@@ -1137,19 +1177,41 @@ function voyage(g, a, b, onArrive) {
     legs.push({ k: "sail", pts: sail });
     if (k1 < home.length - 2) rideLeg(home.slice(k1 + 1));
   }
-  legs.forEach(l => { l.s = l.k === "ride" ? Object.assign(l.pts.slice(), { L: sample(l.pts, 4).L }) : sample(l.pts, Math.max(20, Math.round(d3.geoDistance(l.pts[0], l.pts[l.pts.length - 1]) * 120 + l.pts.length))); l.dur = reduce ? 1 : l.k === "sail" ? Math.min(4200, 900 + l.s.L * 1500) : Math.min(2000, 600 + l.s.L * 3200); });
+  // the ship never sails over land: any stretch that touches it is re-routed round the coast on a fine local grid
+  legs.forEach(l => { if (l.k === "sail") l.pts = keepAtSea(l.pts); });
+  legs.forEach(l => { l.s = l.k === "ride" ? Object.assign(l.pts.slice(), { L: sample(l.pts, 4).L }) : sample(l.pts, Math.max(20, Math.round(sample(l.pts, 4).L * 140 + l.pts.length))); });
+
   legs.forEach(l => {
     if (l.k === "sail") l.room = easeAlong(l.s.map(clearance), 4);
     else { let last = null; const w = l.s.map(p => { const v = landWidth(p); if (v != null) last = v; return v; }); const fill = w.map(v => v ?? last ?? .1); l.room = easeAlong(fill, 3); }
+    // the camera's zoom along the way: in close where it's tight (a strait, a small country), out over open water
+    // long voyages pull right out so the whole crossing is in view; short hops and small countries get a close-up
+    const R0 = g.size / 2 - 6, cap = l.k === "sail" ? Math.max(1, Math.min(8, .9 / Math.max(.01, l.s.L))) : Math.max(1, Math.min(8, .3 / Math.max(.01, l.s.L)));
+    const want = l.room.map(r => l.k === "sail" ? Math.max(1, Math.min(cap, 26 * .8 / (.8 * r * R0))) : Math.max(1, Math.min(cap, 30 * .7 * 2 / (r * R0))));
+    const w = Math.max(4, Math.round(want.length * .12)), peak = want.map((_, i) => Math.max(...want.slice(Math.max(0, i - w), i + w + 1)));
+    l.zoom = peak.map((_, i) => { const sl = peak.slice(Math.max(0, i - w), i + w + 1); return sl.reduce((m, x) => m + x, 0) / sl.length; });
   });
+  const zoomAt = (L, t) => { const n = L.zoom.length - 1, x = t * n, i = Math.min(Math.max(0, n - 1), Math.floor(x)), f = x - i; return n < 1 ? L.zoom[0] : L.zoom[i] * (1 - f) + L.zoom[i + 1] * f; };
+  // Ships and horses each keep one steady speed, as seen on screen, so a journey takes as long as its distance:
+  // a quick hop is quick, a voyage round Africa takes its time. Each leg keeps a clock of when it reaches each point
+  legs.forEach(l => {
+    const v = l.k === "sail" ? SHIP_SPEED : HORSE_SPEED, ct = [0];
+    for (let i = 0; i < l.s.length - 1; i++) ct.push(ct[i] + d3.geoDistance(l.s[i], l.s[i + 1]) * (l.zoom[i] + l.zoom[i + 1]) / 2 / v * 1000);
+    l.ct = ct; l.dur = reduce ? 1 : Math.max(1, ct[ct.length - 1]);
+  });
+  // no journey runs past 10 seconds: the rare one that would is quickened just enough to fit
+  const whole = legs.reduce((m, l) => m + l.dur, 0);
+  if (whole > MAX_JOURNEY) { const k = MAX_JOURNEY / whole; legs.forEach(l => { l.dur *= k; l.ct = l.ct.map(x => x * k); }); }
+  // how far along its samples a leg is after e milliseconds
+  const along = (L, e) => { const ct = L.ct, n = ct.length - 1; if (reduce || e >= ct[n]) return 1; let lo = 0, hi = n; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (ct[m] <= e) lo = m; else hi = m; } return (lo + (e - ct[lo]) / Math.max(1e-6, ct[hi] - ct[lo])) / n; };
   const roomAt = (L, t) => { const n = L.room.length - 1, x = t * n, i = Math.min(n - 1, Math.floor(x)), f = x - i; return n < 1 ? L.room[0] : L.room[i] * (1 - f) + L.room[i + 1] * f; };
   const total = legs.reduce((s, l) => s + l.dur, 0), t0 = performance.now(), far = legs.some(l => l.k === "sail" && l.s.L > .5);
   let arrived = false, fadeT = 0;
-  const where = now => { let e = Math.max(0, now - t0); for (let i = 0; i < legs.length; i++) { if (e <= legs[i].dur || i === legs.length - 1) return [i, Math.min(1, e / legs[i].dur)]; e -= legs[i].dur; } };
+  const where = now => { let e = Math.max(0, now - t0); for (let i = 0; i < legs.length; i++) { if (e <= legs[i].dur || i === legs.length - 1) return [i, along(legs[i], e)]; e -= legs[i].dur; } };
   return {
     skip() { if (!arrived) { arrived = true; onArrive && onArrive(); } },
     update(now) {
-      if (!arrived) { const [li, t] = where(now), L = legs[li], pt = at(L.s, t); follow(g, pt, far ? (L.k === "sail" ? 1 : null) : null, .09); if (now - t0 >= total) { arrived = true; fadeT = now; g.moving = false; onArrive && onArrive(); } return true; }
+      if (!arrived) { const [li, t] = where(now), L = legs[li], pt = at(L.s, t); follow(g, pt, zoomAt(L, t), .05); if (now - t0 >= total) { arrived = true; fadeT = now; g.moving = false; onArrive && onArrive(); } return true; }
       return now - fadeT < 2200;
     },
     draw(ctx, now) {
@@ -1179,6 +1241,98 @@ function voyage(g, a, b, onArrive) {
     }
   };
 }
+
+
+// ================= Atlas journeys: steady speeds, a ship that never touches land, and a camera that helps =================
+// steady speeds as seen on screen, in globe-radii per second
+const SHIP_SPEED = .5, HORSE_SPEED = .2, MAX_JOURNEY = 10000;
+// sizes only vary a little; the camera's zoom does the rest
+const shipScale = (g, clr) => Math.max(.62, Math.min(.85, clr * globeR(g) * .8 / 26));
+const horseScale = (g, w) => Math.max(.55, Math.min(.75, w * globeR(g) * .5 / 30));
+// the Caspian is a lake: ships never set out from it or sail across it
+const inCaspian = p => p[0] > 46 && p[0] < 55.5 && p[1] > 36 && p[1] < 47.8;
+function nearestSea2(pt) { let bi = -1, bd = 9; SEA.forEach((c, i) => { if (!c || inCaspian(c.pt)) return; const d = d3.geoDistance(c.pt, pt); if (d < bd) { bd = d; bi = i; } }); return bi; }
+const crossesLand = (p, q) => { const n = Math.max(4, Math.ceil(d3.geoDistance(p, q) / .0015)), ip = d3.geoInterpolate(p, q); for (let i = 1; i < n; i++) if (onLand(ip(i / n))) return true; return false; };
+const BLOCKED = new Set(), DETOUR = new Map();
+function seaRoute2(a, b) {
+  for (let tries = 0; tries < 60; tries++) {
+    const N = SEA.length, gS = new Float64Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), done = new Uint8Array(N), heap = [];
+    const push = (k, f) => { heap.push([f, k]); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+    const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+    gS[a] = 0; push(a, 0); let cells = null;
+    while (heap.length) {
+      const [, cur] = pop(); if (done[cur]) continue; done[cur] = 1;
+      if (cur === b) { cells = []; let k = cur; while (k >= 0) { cells.push(k); k = from[k]; } cells.reverse(); break; }
+      for (const n of SEA[cur].nb) { if (!SEA[n] || done[n] || inCaspian(SEA[n].pt) || BLOCKED.has(cur * 1e5 + n)) continue; const t = gS[cur] + d3.geoDistance(SEA[cur].pt, SEA[n].pt); if (t < gS[n]) { gS[n] = t; from[n] = cur; push(n, t + d3.geoDistance(SEA[n].pt, SEA[b].pt)); } }
+    }
+    if (!cells) return null;
+    // check each hop: straight over water, a local detour round a headland, or blocked and re-planned
+    let ok = true; const pts = [SEA[cells[0]].pt];
+    for (let i = 1; i < cells.length; i++) {
+      const c0 = cells[i - 1], c1 = cells[i], key = c0 * 1e5 + c1, p = SEA[c0].pt, q = SEA[c1].pt;
+      if (!crossesLand(p, q)) { pts.push(q); continue; }
+      let det = DETOUR.get(key); if (det === undefined) { det = fineSeaPath(p, q); DETOUR.set(key, det); DETOUR.set(c1 * 1e5 + c0, det && det.slice().reverse()); }
+      if (!det) { BLOCKED.add(key); BLOCKED.add(c1 * 1e5 + c0); ok = false; break; }
+      pts.push(...det.slice(1));
+    }
+    if (ok) return pts;
+  }
+  return null;
+}
+// a path between two points, found on a fine grid: round whatever land is in the way for a ship, or round any water for a horse
+function fineSeaPath(p, q, grow = 1, land = false) {
+  const wrap = x => ((x + 540) % 360) - 180, dq = wrap(q[0] - p[0]);
+  const lonA = 0, lonB = dq, ext = Math.max(Math.abs(lonB - lonA), Math.abs(q[1] - p[1]), .5);
+  const pad = Math.max(1.5, ext * .6) * grow, step = Math.max(.06, Math.min(.5, (ext + pad * 2) / 70));
+  const x0 = Math.min(lonA, lonB) - pad, y0 = Math.max(-80, Math.min(p[1], q[1]) - pad), W = Math.ceil((Math.abs(lonB - lonA) + pad * 2) / step) + 1, Hh = Math.ceil((Math.min(80, Math.max(p[1], q[1]) + pad) - y0) / step) + 1;
+  const ll = (i, j) => [wrap(p[0] + x0 + i * step), y0 + j * step], idx = (i, j) => j * W + i;
+  const cell = pt => [Math.round((wrap(pt[0] - p[0]) - x0) / step), Math.round((pt[1] - y0) / step)];
+  const [si, sj] = cell(p), [ti, tj] = cell(q), N = W * Hh, wet = new Int8Array(N), gS = new Float64Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), done = new Uint8Array(N), heap = [];
+  const isWet = (i, j) => { const k = idx(i, j); if (!wet[k]) { const near = Math.hypot(i - si, j - sj) <= 1.5 || Math.hypot(i - ti, j - tj) <= 1.5; const c = ll(i, j), m = Math.min(step * .5, .06), pts5 = [c, [c[0] + m, c[1]], [c[0] - m, c[1]], [c[0], c[1] + m], [c[0], c[1] - m]];
+      // ships keep a little off the coast; horses (land = true) keep a little inland
+      wet[k] = near || (land ? pts5.every(onLand) : !pts5.some(onLand)) ? 1 : 2; } return wet[k] === 1; };
+  const push = (k, f) => { heap.push([f, k]); let i = heap.length - 1; while (i) { const pp = (i - 1) >> 1; if (heap[pp][0] <= heap[i][0]) break; [heap[pp], heap[i]] = [heap[i], heap[pp]]; i = pp; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+  const h = (i, j) => Math.hypot((i - ti) * Math.cos((y0 + j * step) * Math.PI / 180), j - tj);
+  if (si < 0 || sj < 0 || si >= W || sj >= Hh || ti < 0 || tj < 0 || ti >= W || tj >= Hh) return null;
+  gS[idx(si, sj)] = 0; push(idx(si, sj), h(si, sj)); let n = 0;
+  while (heap.length && n++ < 20000) {
+    const [, k] = pop(); if (done[k]) continue; done[k] = 1; const i = k % W, j = (k - i) / W;
+    if (i === ti && j === tj) { const out = []; let c = k; while (c >= 0) { const ci = c % W; out.push(ll(ci, (c - ci) / W)); c = from[c]; } out.reverse(); out[0] = p; out[out.length - 1] = q; return out; }
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+      if (!di && !dj) continue; const ni = i + di, nj = j + dj; if (ni < 0 || nj < 0 || ni >= W || nj >= Hh) continue; const nk = idx(ni, nj); if (done[nk] || !isWet(ni, nj)) continue;
+      // diagonal steps can't squeeze between two land cells
+      if (di && dj && (!isWet(i + di, j) || !isWet(i, j + dj))) continue;
+      const c = Math.hypot(di * Math.cos((y0 + j * step) * Math.PI / 180), dj), t = gS[k] + c;
+      if (t < gS[nk]) { gS[nk] = t; from[nk] = k; push(nk, t + h(ni, nj)); }
+    }
+  }
+  return null;
+}
+// check a ship's route against the full-detail map and steer it round any land it would cross
+function keepAtSea(pts) {
+  // checked every ~10 km, about as fine as the land map itself, so small islands aren't skipped over
+  let s = Array.from(sample(pts, Math.max(8, Math.ceil(sample(pts, 4).L / .0015))));
+  for (let pass = 0; pass < 5; pass++) {
+    const n = s.length, land = s.map((p, i) => i > 4 && i < n - 5 && onLand(p)), runs = [];
+    for (let i = 0; i < n; i++) if (land[i]) { let j = i; while (j + 1 < n && land[j + 1]) j++; runs.push([i, j]); i = j; }
+    if (!runs.length) break;
+    // each patch starts and ends on open water, a few steps clear of the land; stretches close together share one patch
+    const spans = [];
+    runs.forEach(([r0, r1]) => {
+      let A = Math.max(0, r0 - 6), B = Math.min(n - 1, r1 + 6);
+      while (A > 0 && onLand(s[A])) A--; while (B < n - 1 && onLand(s[B])) B++;
+      const last = spans[spans.length - 1]; if (last && A <= last[1]) last[1] = Math.max(last[1], B); else spans.push([A, B]);
+    });
+    for (let r = spans.length - 1; r >= 0; r--) {
+      // a small search first; if land blocks the way round, widen it (a long island's arms can reach well beyond)
+      const [A, B] = spans[r], path = fineSeaPath(s[A], s[B]) || fineSeaPath(s[A], s[B], 3) || fineSeaPath(s[A], s[B], 7);
+      if (path) { const sm = smooth(path, 2), ok = sm.every(p => !onLand(p)); s.splice(A, B - A + 1, ...(ok ? sm : path)); }
+    }
+  }
+  return s;
+}
+
 // Orbit: satellites stay put once they arrive, so they live on the globe rather than as a passing effect
 const SAT_H = .16, parkOf = lp => [lp[0] + 7, Math.max(-75, Math.min(75, lp[1] + 9))];
 function satTrip(g, a, b, onArrive) {
@@ -2415,7 +2569,7 @@ buildDeco(); $("deco").insertAdjacentHTML("beforeend", bigDeco()); buildLogo(); 
 applyLayout();
 if (theme === "atlas") setTimeout(() => buildSea(false), 300);
 // a quiet hook for automated checks, only when the page is opened with ?debug
-if (/[?&]debug\b/.test(location.search)) window.__dbg = { FEAT_MID, FEAT_HI, get H() { return H; }, get T() { return T; }, get Q() { return Q; }, get SEA() { return SEA; }, NAME, LP, CN, hot, typ, show, go, guessHot, answerType, giveUp, kick, startHot, newGame, dailyAnswer, pick, lockIn, nextQ, nextType, applyTheme, setting };
+if (/[?&]debug\b/.test(location.search)) window.__dbg = { FEAT_MID, FEAT_HI, onLand, keepAtSea, fineSeaPath, get H() { return H; }, get T() { return T; }, get Q() { return Q; }, get SEA() { return SEA; }, NAME, LP, CN, hot, typ, show, go, guessHot, answerType, giveUp, kick, startHot, newGame, dailyAnswer, pick, lockIn, nextQ, nextType, applyTheme, setting };
 }
 </script>
 </body>
