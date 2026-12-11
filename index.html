@@ -491,6 +491,10 @@ html.lay-split #s-stats.page.screen.on { display: block; height: auto; min-heigh
 html.lay-split #s-stats .topbar { max-width: 640px; margin: 0 auto 12px; }
 html.lay-book #s-stats .topbar, html.lay-book #s-stats .statspage { max-width: calc(var(--segA) - 36px); margin-left: 0; }
 html.lay-lap #s-stats .statspage { max-width: 760px; }
+/* Atlas: where the ship docked, said once you've answered */
+.dockline { display: block; font-weight: 500; font-size: .92em; margin-top: 3px; }
+html[data-theme="atlas"] .dockline { font-family: var(--fb); font-style: italic; }
+html[data-theme="jetset"] .dockline { font-family: var(--fd); text-transform: uppercase; letter-spacing: .04em; font-size: .85em; }
 </style>
 </head>
 <body>
@@ -724,7 +728,7 @@ function buildLogo() {
   $("themes").innerHTML = Object.entries(THEMES).map(([k, v]) => `<button class="tchip ${k === theme ? "on" : ""}" data-theme="${k}" aria-pressed="${k === theme}"><i style="background:${v.sw}"></i>${v.name}</button>`).join("");
 }
 function applyTheme(k) {
-  if (k === "atlas") setTimeout(() => buildSea(false), 300);
+  if (k === "atlas") { setTimeout(() => buildSea(false), 300); setTimeout(warmPorts, 1500); }
   theme = k; document.documentElement.dataset.theme = k;
   try { localStorage.setItem("globle.theme", k); } catch (e) {}
   buildDeco(); $("deco").insertAdjacentHTML("beforeend", bigDeco()); renderHotColl(); buildLogo(); renderMenuCard();
@@ -1115,134 +1119,6 @@ const isoAt = p => ISO_AT.get(p.join(","));
 const seaFrac = pts => { let sea = 0, n = 0; for (let i = 1; i < pts.length - 1; i += Math.max(1, Math.floor(pts.length / 14))) { n++; if (isSea(pts[i])) sea++; } return n ? sea / n : 0; };
 
 
-function voyage(g, a, b, onArrive) {
-  if (!SEA) buildSea(true);
-  const legs = [], dd = d3.geoDistance(a, b);
-  // Dry land is judged against the full-detail map at ~25 km steps. The start and end points are a
-  // country's own label point, so they always count as land (tiny island countries aren't in that map)
-  const dry = p => d3.geoDistance(p, a) < .012 || d3.geoDistance(p, b) < .012 || onLand(p);
-  const dense = (p, q) => gc(p, q, Math.max(6, Math.ceil(d3.geoDistance(p, q) / .004)));
-  // Where the ship sets off and lands: the nearest stretch of sea where the line to the country crosses one coastline
-  // and nothing else (so no sailing over a peninsula, and no landing across a lake the horse would have to swim)
-  const coastCell = (p, outbound) => {
-    const cand = []; SEA.forEach((c, i) => { if (!c || inCaspian(c.pt)) return; const d = d3.geoDistance(c.pt, p); if (d < .7) cand.push([d, i]); });
-    cand.sort((x, y) => x[0] - y[0]);
-    for (const [, i] of cand.slice(0, 80)) {
-      const wet = dense(p, SEA[i].pt).map(q => !dry(q)); if (!outbound) wet.reverse();
-      const f = outbound ? wet.indexOf(true) : wet.lastIndexOf(true);
-      if (f < 0) continue;
-      if (outbound ? wet.slice(f).every(Boolean) : wet.slice(0, f + 1).every(Boolean)) return i;
-    }
-    return nearestSea2(p);
-  };
-  const sa = coastCell(a, true), sb = coastCell(b, false);
-  const evenly = pts => sample(pts, Math.max(6, Math.ceil(sample(pts, 4).L / .004)));
-  // a horse trail never touches water: the winding one if it stays dry, else the straight one, else none.
-  // It's returned as the exact, evenly spaced points that were checked, and the horse is drawn along those
-  const landTrail = (p, q) => { const w = evenly(wiggle(p, q, 40)); if (w.every(dry)) return w; const st = dense(p, q); return st.every(dry) ? st : null; };
-  // horseback only when it's dry land all the way, and the countries are neighbours (within 300 km, border to border),
-  // or close together (under ~1,000 km), or a little further but only reachable by sea with an absurd detour.
-  // Anything further apart sails, however roundabout
-  const ia = isoAt(a), ib = isoAt(b), near = ia && ib && distKm(ia, ib) <= 300;
-  let ride = dd < .16 || (near && dd < .6) || dd < .35 ? landTrail(a, b) : null;
-  let route = null;
-  if (ride && dd >= .16 && !near) { route = seaRoute2(sa, sb); route = route ? smooth(route, 2) : [SEA[sa].pt, SEA[sb].pt]; const seaLen = sample(route, 10).L + d3.geoDistance(a, route[0]) + d3.geoDistance(route[route.length - 1], b); if (seaLen <= dd * 2.5) ride = null; }
-  // a dry stretch of trail on horseback: winding if that stays dry, otherwise the straight (already dry) line
-  const rideLeg = pts => { const w = landTrail(pts[0], pts[pts.length - 1]); legs.push({ k: "ride", pts: w || pts }); };
-  // neighbours with water between them in a straight line: look for a way round on land before taking a boat
-  if (!ride && near && dd < .6) {
-    const path = fineSeaPath(a, b, 1, true) || fineSeaPath(a, b, 3, true);
-    if (path && sample(path, 4).L <= dd * 1.8) { const sm = evenly(smooth(path, 2)), raw = evenly(path); ride = sm.every(dry) ? sm : raw.every(dry) ? raw : null; }
-  }
-  if (ride) legs.push({ k: "ride", pts: ride });
-  else if (sa === sb || (near && dd < .6)) {
-    // neighbours across a strait (or sharing the same stretch of sea): gallop to the last bit of shore,
-    // sail straight across, and gallop on from the first bit of shore on the far side
-    const line = dense(a, b), wet = line.map(p => !dry(p)), i0 = wet.indexOf(true), i1 = wet.lastIndexOf(true);
-    if (i0 < 0) legs.push({ k: "ride", pts: line });
-    else {
-      if (i0 > 1) rideLeg(line.slice(0, i0));
-      legs.push({ k: "sail", pts: line.slice(Math.max(0, i0 - 1), i1 + 2) });
-      if (i1 < line.length - 2) rideLeg(line.slice(i1 + 1));
-    }
-  } else {
-    if (!route) { route = seaRoute2(sa, sb); route = route ? smooth(route, 2) : [SEA[sa].pt, SEA[sb].pt]; }
-    // the ship sails right up to the coast at each end; the horse only ever starts and stops on dry land
-    const out = dense(a, route[0]), j0 = out.findIndex(p => !dry(p));
-    const home = dense(route[route.length - 1], b), wetHome = home.map(p => !dry(p)), k1 = wetHome.lastIndexOf(true);
-    const sail = [];
-    if (j0 > 1) { rideLeg(out.slice(0, j0)); sail.push(...out.slice(j0 - 1)); } else if (j0 < 0) { rideLeg(out); } else sail.push(...out);
-    sail.push(...route);
-    if (k1 >= 0) sail.push(...home.slice(0, Math.min(home.length, k1 + 2)));
-    legs.push({ k: "sail", pts: sail });
-    if (k1 < home.length - 2) rideLeg(home.slice(k1 + 1));
-  }
-  // the ship never sails over land: any stretch that touches it is re-routed round the coast on a fine local grid
-  legs.forEach(l => { if (l.k === "sail") l.pts = keepAtSea(l.pts); });
-  legs.forEach(l => { l.s = l.k === "ride" ? Object.assign(l.pts.slice(), { L: sample(l.pts, 4).L }) : sample(l.pts, Math.max(20, Math.round(sample(l.pts, 4).L * 140 + l.pts.length))); });
-
-  legs.forEach(l => {
-    if (l.k === "sail") l.room = easeAlong(l.s.map(clearance), 4);
-    else { let last = null; const w = l.s.map(p => { const v = landWidth(p); if (v != null) last = v; return v; }); const fill = w.map(v => v ?? last ?? .1); l.room = easeAlong(fill, 3); }
-    // the camera's zoom along the way: in close where it's tight (a strait, a small country), out over open water
-    // long voyages pull right out so the whole crossing is in view; short hops and small countries get a close-up
-    const R0 = g.size / 2 - 6, cap = l.k === "sail" ? Math.max(1, Math.min(8, .9 / Math.max(.01, l.s.L))) : Math.max(1, Math.min(8, .3 / Math.max(.01, l.s.L)));
-    const want = l.room.map(r => l.k === "sail" ? Math.max(1, Math.min(cap, 26 * .8 / (.8 * r * R0))) : Math.max(1, Math.min(cap, 30 * .7 * 2 / (r * R0))));
-    const w = Math.max(4, Math.round(want.length * .12)), peak = want.map((_, i) => Math.max(...want.slice(Math.max(0, i - w), i + w + 1)));
-    l.zoom = peak.map((_, i) => { const sl = peak.slice(Math.max(0, i - w), i + w + 1); return sl.reduce((m, x) => m + x, 0) / sl.length; });
-  });
-  const zoomAt = (L, t) => { const n = L.zoom.length - 1, x = t * n, i = Math.min(Math.max(0, n - 1), Math.floor(x)), f = x - i; return n < 1 ? L.zoom[0] : L.zoom[i] * (1 - f) + L.zoom[i + 1] * f; };
-  // Ships and horses each keep one steady speed, as seen on screen, so a journey takes as long as its distance:
-  // a quick hop is quick, a voyage round Africa takes its time. Each leg keeps a clock of when it reaches each point
-  legs.forEach(l => {
-    const v = l.k === "sail" ? SHIP_SPEED : HORSE_SPEED, ct = [0];
-    for (let i = 0; i < l.s.length - 1; i++) ct.push(ct[i] + d3.geoDistance(l.s[i], l.s[i + 1]) * (l.zoom[i] + l.zoom[i + 1]) / 2 / v * 1000);
-    l.ct = ct; l.dur = reduce ? 1 : Math.max(1, ct[ct.length - 1]);
-  });
-  // no journey runs past 10 seconds: the rare one that would is quickened just enough to fit
-  const whole = legs.reduce((m, l) => m + l.dur, 0);
-  if (whole > MAX_JOURNEY) { const k = MAX_JOURNEY / whole; legs.forEach(l => { l.dur *= k; l.ct = l.ct.map(x => x * k); }); }
-  // how far along its samples a leg is after e milliseconds
-  const along = (L, e) => { const ct = L.ct, n = ct.length - 1; if (reduce || e >= ct[n]) return 1; let lo = 0, hi = n; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (ct[m] <= e) lo = m; else hi = m; } return (lo + (e - ct[lo]) / Math.max(1e-6, ct[hi] - ct[lo])) / n; };
-  const roomAt = (L, t) => { const n = L.room.length - 1, x = t * n, i = Math.min(n - 1, Math.floor(x)), f = x - i; return n < 1 ? L.room[0] : L.room[i] * (1 - f) + L.room[i + 1] * f; };
-  const total = legs.reduce((s, l) => s + l.dur, 0), t0 = performance.now(), far = legs.some(l => l.k === "sail" && l.s.L > .5);
-  let arrived = false, fadeT = 0;
-  const where = now => { let e = Math.max(0, now - t0); for (let i = 0; i < legs.length; i++) { if (e <= legs[i].dur || i === legs.length - 1) return [i, along(legs[i], e)]; e -= legs[i].dur; } };
-  return {
-    skip() { if (!arrived) { arrived = true; onArrive && onArrive(); } },
-    update(now) {
-      if (!arrived) { const [li, t] = where(now), L = legs[li], pt = at(L.s, t); follow(g, pt, zoomAt(L, t), .05); if (now - t0 >= total) { arrived = true; fadeT = now; g.moving = false; onArrive && onArrive(); } return true; }
-      return now - fadeT < 2200;
-    },
-    draw(ctx, now) {
-      const [li, t] = arrived ? [legs.length - 1, 1] : where(now), fade = arrived ? Math.max(0, 1 - (now - fadeT) / 2200) : 1;
-      legs.forEach((L, k) => {
-        if (k > li) return;
-        const n = L.s.length - 1, upto = k < li ? n : Math.round(t * n);
-        if (L.k === "sail") {
-          ctx.save(); ctx.setLineDash([6, 5]); ctx.lineCap = "round"; ctx.strokeStyle = `rgba(59,42,23,${.75 * fade})`; ctx.lineWidth = 1.8; ctx.beginPath(); let on = false;
-          for (let j = 0; j <= upto; j++) { const p = scr(g, L.s[j]); if (!p) { on = false; continue; } on ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); on = true; }
-          ctx.stroke(); ctx.restore();
-        } else {
-          // hoofprints spaced out along the trail on screen, alternating either side
-          let acc = 0, side = 1, prev = null;
-          for (let j = 0; j <= upto; j++) { const p = scr(g, L.s[j]); if (!p) { prev = null; continue; } if (prev) { const dx = p[0] - prev[0], dy = p[1] - prev[1]; acc += Math.hypot(dx, dy); const hk = horseScale(g, L.room[Math.min(L.room.length - 1, Math.round(j / (L.s.length - 1) * (L.room.length - 1)))]) / .75; if (acc >= 11 * hk) { acc = 0; side = -side; const ang = Math.atan2(dy, dx); hoofprint(ctx, p[0] - Math.sin(ang) * side * 3 * hk, p[1] + Math.cos(ang) * side * 3 * hk, ang, .85 * fade, hk); } } prev = p; }
-        }
-      });
-      if (arrived && now - fadeT > 1000) return;
-      const L = legs[li], p = scr(g, at(L.s, t)), q = scr(g, at(L.s, Math.min(1, t + .02))) || p;
-      if (!p) return;
-      ctx.globalAlpha = arrived ? Math.max(0, 1 - (now - fadeT) / 1000) : 1;
-      // sized to the room around it: smaller through straits and over small countries
-      const room = roomAt(L, t);
-      if (L.k === "sail") { const k = shipScale(g, room); drawShip(ctx, p[0], p[1] + 2 * k / .85, k, q[0] < p[0], now); }
-      else { const k = horseScale(g, room); drawHorse(ctx, p[0], p[1] + 2 * k / .75, k, q[0] < p[0], now); }
-      ctx.globalAlpha = 1;
-    }
-  };
-}
-
-
 // ================= Atlas journeys: steady speeds, a ship that never touches land, and a camera that helps =================
 // steady speeds as seen on screen, in globe-radii per second
 const SHIP_SPEED = .5, HORSE_SPEED = .2, MAX_JOURNEY = 10000;
@@ -1333,6 +1209,494 @@ function keepAtSea(pts) {
   return s;
 }
 
+
+// ================= Atlas ports: real harbours at each end of a voyage =================
+/* Ports: each coastal country's busiest port on each coast. Positions from the NGA World Port Index (via github.com/founderco/world-port-index-timezones, ODbL) and UN/LOCODE. */
+const PORTS={"AGO":[["Luanda",13.25,-8.8],["Lobito",13.567,-12.333],["Namibe",12.15,-15.2]],"ALB":[["Durrës",19.45,41.317]],"ARE":[["Jebel Ali",55.05,25.017],["Abu Dhabi",54.661,24.812],["Fujairah",56.369,25.173]],"ARG":[["Buenos Aires",-58.367,-34.6],["Bahía Blanca",-62.267,-38.783],["Puerto Madryn",-65.033,-42.767],["Ushuaia",-68.3,-54.817],["Comodoro Rivadavia",-67.467,-45.867]],"ATG":[["St. John's",-61.85,17.117]],"AUS":[["Melbourne",144.967,-37.833],["Sydney",151.2,-33.867],["Brisbane",153.151,-27.4],["Fremantle",115.75,-32.05],["Adelaide",138.5,-34.85],["Port Hedland",118.572,-20.319],["Darwin",130.848,-12.471],["Townsville",146.833,-19.248],["Hobart",147.333,-42.883],["Cairns",145.783,-16.917]],"BEL":[["Antwerp",4.4,51.217],["Zeebrugge",3.2,51.333]],"BEN":[["Cotonou",2.433,6.35]],"BGD":[["Chittagong",91.817,22.317],["Mongla",89.6,22.467]],"BGR":[["Varna",27.967,43.183],["Burgas",27.483,42.483]],"BHR":[["Khalifa Bin Salman",50.7,26.183]],"BHS":[["Nassau",-77.35,25.083],["Freeport",-78.783,26.517]],"BLZ":[["Belize City",-88.183,17.5]],"BRA":[["Santos",-46.3,-23.95],["Rio de Janeiro",-43.167,-22.9],["Paranaguá",-48.517,-25.5],["Rio Grande",-52.083,-32.05],["Salvador",-38.517,-12.967],["Recife (Suape)",-34.867,-8.05],["Fortaleza",-38.583,-3.717],["Belém",-48.5,-1.45],["Vitória",-40.333,-20.317],["São Luís",-44.367,-2.567]],"BRB":[["Bridgetown",-59.633,13.1]],"BRN":[["Muara",115.067,5.033]],"CAN":[["Vancouver",-123.117,49.283],["Prince Rupert",-130.333,54.317],["Halifax",-63.583,44.65],["Saint John",-66.067,45.267],["Churchill",-94.2,58.783],["St. John's",-52.7,47.567]],"CHL":[["San Antonio",-71.617,-33.583],["Antofagasta",-70.417,-23.65],["Puerto Montt",-72.967,-41.483],["Punta Arenas",-70.9,-53.167]],"CHN":[["Shanghai",121.5,31.217],["Ningbo",121.55,29.883],["Shenzhen",114.267,22.583],["Qingdao",120.267,36.033],["Tianjin",117.833,38.967],["Dalian",121.667,38.917],["Xiamen",118.067,24.45],["Zhanjiang",110.4,21.2]],"CIV":[["Abidjan",-4.017,5.25],["San Pedro",-6.611,4.738]],"CMR":[["Douala",9.683,4.05],["Kribi",9.8,2.917]],"COD":[["Matadi",13.45,-5.817],["Banana",12.383,-5.983]],"COG":[["Pointe-Noire",11.833,-4.783]],"COL":[["Cartagena",-75.533,10.417],["Buenaventura",-77.067,3.883],["Santa Marta",-74.217,11.25]],"COM":[["Moroni",43.25,-11.7]],"CPV":[["Praia",-23.517,14.917],["Mindelo",-25.0,16.883]],"CRI":[["Puerto Limón",-83.017,9.983],["Caldera",-84.833,9.983]],"CUB":[["Mariel",-82.75,22.983],["Havana",-82.367,23.133],["Santiago de Cuba",-75.833,20.017]],"CYP":[["Limassol",33.02,34.649],["Larnaca",33.65,34.917],["Famagusta",33.933,35.117]],"DEU":[["Hamburg",9.933,53.55],["Bremerhaven",8.583,53.533],["Rostock",12.133,54.1],["Kiel",10.133,54.317]],"DJI":[["Djibouti",43.133,11.6]],"DMA":[["Roseau",-61.4,15.3]],"DNK":[["Aarhus",10.217,56.15],["Copenhagen",12.617,55.7],["Esbjerg",8.45,55.467],["Frederikshavn",10.55,57.433]],"DOM":[["Santo Domingo (Caucedo)",-69.883,18.467],["Puerto Plata",-70.7,19.8]],"DZA":[["Algiers",3.067,36.767],["Oran",-0.633,35.7],["Annaba",7.767,36.917],["Bejaia",5.083,36.75]],"ECU":[["Guayaquil",-79.883,-2.2],["Manta",-80.717,-0.95]],"EGY":[["Alexandria",29.833,31.167],["Port Said",32.3,31.267],["Ain Sokhna",32.55,29.967],["Safaga",33.94,26.73]],"ERI":[["Massawa",39.467,15.617],["Assab",42.75,13.0]],"ESP":[["Algeciras",-5.433,36.133],["Valencia",-0.317,39.45],["Barcelona",2.167,41.35],["Bilbao",-3.05,43.35],["Vigo",-8.717,42.233],["Las Palmas",-15.417,28.15],["Palma",2.63,39.56],["Santa Cruz de Tenerife",-16.233,28.467]],"EST":[["Tallinn",24.767,59.45]],"FIN":[["Helsinki",24.967,60.167],["Kotka",26.967,60.467],["Turku",22.233,60.45],["Oulu",25.4,65.017]],"FJI":[["Suva",178.417,-18.133],["Lautoka",177.45,-17.6]],"FRA":[["Le Havre",0.117,49.483],["Marseille",5.367,43.317],["Dunkirk",2.383,51.05],["Saint-Nazaire",-2.2,47.283],["Bordeaux",-0.567,44.867],["Brest",-4.5,48.383],["Ajaccio",8.75,41.917]],"FSM":[["Pohnpei",158.2,6.983]],"GAB":[["Libreville",9.45,0.383],["Port-Gentil",8.8,-0.7]],"GBR":[["Felixstowe",1.317,51.95],["Southampton",-1.4,50.9],["London (Tilbury)",-0.083,51.5],["Liverpool",-3.0,53.417],["Immingham",-0.2,53.633],["Belfast",-5.9,54.617],["Aberdeen",-2.083,57.15],["Glasgow (Greenock)",-4.75,55.95],["Bristol",-2.633,51.467],["Lerwick",-1.15,60.167]],"GEO":[["Batumi",41.65,41.65],["Poti",41.65,42.15]],"GHA":[["Tema",0.016,5.632],["Takoradi",-1.733,4.883]],"GIN":[["Conakry",-13.717,9.519]],"GMB":[["Banjul",-16.567,13.45]],"GNB":[["Bissau",-15.633,11.867]],"GNQ":[["Malabo",8.783,3.75],["Bata",9.767,1.867]],"GRC":[["Piraeus",23.617,37.933],["Thessaloniki",22.933,40.633],["Patras",21.733,38.25],["Heraklion",25.15,35.35]],"GRD":[["St. George's",-61.75,12.05]],"GTM":[["Puerto Quetzal",-90.8,13.917],["Santo Tomás de Castilla",-88.617,15.7]],"GUY":[["Georgetown",-58.167,6.833]],"HND":[["Puerto Cortés",-87.95,15.833],["San Lorenzo",-87.45,13.4]],"HRV":[["Rijeka",14.433,45.333],["Split",16.433,43.5],["Ploče",17.433,43.05]],"HTI":[["Port-au-Prince",-72.35,18.55],["Cap-Haïtien",-72.2,19.767]],"IDN":[["Jakarta",106.883,-6.1],["Surabaya",112.733,-7.2],["Belawan",98.683,3.783],["Makassar",119.4,-5.133],["Balikpapan",116.817,-1.25],["Bitung",125.183,1.433],["Jayapura",140.717,-2.533],["Kupang",123.583,-10.167],["Pontianak",109.333,-0.017]],"IND":[["Mumbai (Nhava Sheva)",72.95,18.95],["Mundra",69.707,22.728],["Chennai",80.3,13.1],["Visakhapatnam",83.3,17.7],["Kochi",76.233,9.967],["Kolkata (Haldia)",88.333,22.55],["Port Blair",92.733,11.678]],"IRL":[["Dublin",-6.25,53.35],["Cork",-8.267,51.85],["Foynes",-9.117,52.617]],"IRN":[["Bandar Abbas",56.2,27.15],["Bushehr",50.833,28.983],["Chabahar",60.62,25.3]],"IRQ":[["Umm Qasr",47.95,30.017]],"ISL":[["Reykjavík",-21.933,64.15],["Akureyri",-18.083,65.683]],"ISR":[["Haifa",35.0,32.817],["Ashdod",34.65,31.817],["Eilat",34.95,29.55]],"ITA":[["Genoa",8.861,44.407],["Trieste",13.746,45.651],["Venice",12.433,45.417],["Naples",14.275,40.833],["Gioia Tauro",15.89,38.444],["Taranto",17.2,40.467],["Palermo",13.38,38.119],["Cagliari",9.102,39.19],["Ancona",13.494,43.629]],"JAM":[["Kingston",-76.783,17.967],["Montego Bay",-77.933,18.467]],"JOR":[["Aqaba",35.0,29.517]],"JPN":[["Tokyo",139.75,35.667],["Kobe",135.183,34.65],["Nagoya",136.867,35.067],["Fukuoka (Hakata)",130.4,33.6],["Niigata",139.05,37.917],["Tomakomai",141.633,42.633],["Sendai",141.033,38.317]],"KEN":[["Mombasa",39.667,-4.067]],"KHM":[["Sihanoukville",103.5,10.633]],"KIR":[["Kiritimati (London)",-157.47,1.98]],"KNA":[["Basseterre",-62.717,17.3]],"KOR":[["Busan",129.033,35.1],["Incheon",126.617,37.467],["Gwangyang",127.75,34.908],["Pohang",129.383,36.05]],"KWT":[["Kuwait City (Shuwaikh)",47.933,29.35],["Shuaiba",48.167,29.033]],"LBN":[["Beirut",35.5,33.9],["Tripoli",35.82,34.46]],"LBR":[["Monrovia",-10.817,6.317]],"LBY":[["Misrata",15.217,32.367],["Tripoli",13.183,32.9],["Benghazi",20.05,32.117]],"LCA":[["Castries",-61.0,14.017]],"LKA":[["Colombo",79.85,6.95],["Trincomalee",81.217,8.55],["Hambantota",81.133,6.117]],"LTU":[["Klaipėda",21.117,55.717]],"LVA":[["Riga",24.1,56.95],["Ventspils",21.533,57.4]],"MAR":[["Tanger Med",-5.817,35.783],["Casablanca",-7.617,33.6],["Agadir",-9.633,30.433],["Nador",-2.933,35.283]],"MCO":[["Monaco",7.417,43.733]],"MDG":[["Toamasina",49.417,-18.167],["Mahajanga",46.3,-15.717],["Toliara",43.667,-23.367]],"MDV":[["Malé",73.5,4.167]],"MEX":[["Manzanillo",-104.317,19.05],["Lázaro Cárdenas",-102.167,17.933],["Veracruz",-96.133,19.2],["Altamira",-97.85,22.483],["Ensenada",-116.633,31.867],["Progreso",-89.667,21.283],["Guaymas",-110.917,27.917]],"MHL":[["Majuro",171.383,7.083]],"MLT":[["Marsaxlokk",14.548,35.827]],"MMR":[["Yangon",96.167,16.767]],"MNE":[["Bar",19.083,42.083]],"MOZ":[["Maputo",32.545,-25.963],["Beira",34.833,-19.833],["Nacala",40.667,-14.533]],"MRT":[["Nouakchott",-16.033,18.033],["Nouadhibou",-17.05,20.917]],"MUS":[["Port Louis",57.5,-20.15]],"MYS":[["Port Klang",101.4,3.0],["Tanjung Pelepas",103.55,1.35],["Penang",100.35,5.417],["Kuantan",103.433,3.967],["Kota Kinabalu",116.067,5.983],["Kuching",110.35,1.567]],"NAM":[["Walvis Bay",14.5,-22.95],["Luderitz",15.15,-26.65]],"NGA":[["Lagos",3.4,6.4],["Port Harcourt (Onne)",7.15,4.683]],"NIC":[["Corinto",-87.167,12.483],["Bluefields",-83.75,12.017]],"NLD":[["Rotterdam",4.483,51.9],["Amsterdam",4.9,52.367],["Vlissingen",3.6,51.45]],"NOR":[["Oslo",10.746,59.898],["Bergen",5.299,60.403],["Stavanger",5.75,58.967],["Trondheim",10.402,63.448],["Tromsø",18.967,69.65],["Kirkenes",30.069,69.73]],"NRU":[["Nauru",166.917,-0.533]],"NZL":[["Auckland",174.772,-36.839],["Tauranga",176.167,-37.633],["Wellington",174.783,-41.283],["Lyttelton",172.718,-43.607],["Port Chalmers",170.6,-45.817]],"OMN":[["Salalah",54.029,16.951],["Sohar",56.633,24.517],["Muscat",58.583,23.633]],"PAK":[["Karachi",66.983,24.783],["Gwadar",62.3,25.133]],"PAN":[["Balboa",-79.567,8.95],["Colon",-79.883,9.367]],"PER":[["Callao",-77.15,-12.05],["Paita",-81.117,-5.083],["Matarani",-72.117,-17.0]],"PHL":[["Manila",120.967,14.583],["Batangas",121.05,13.75],["Subic Bay",120.267,14.8],["Cebu",123.9,10.3],["Iloilo",122.583,10.7],["Davao",125.617,7.067],["Cagayan de Oro",124.667,8.5]],"PLW":[["Koror (Malakal)",134.45,7.333]],"PNG":[["Lae",147.0,-6.733],["Port Moresby",147.133,-9.467],["Rabaul",152.183,-4.2],["Madang",145.817,-5.217]],"POL":[["Gdańsk",18.667,54.35],["Gdynia",18.55,54.533],["Szczecin",14.55,53.417]],"PRK":[["Nampo",125.4,38.717],["Chongjin",129.817,41.767],["Wonsan",127.45,39.167]],"PRT":[["Sines",-8.867,37.95],["Lisbon",-9.167,38.7],["Porto (Leixões)",-8.7,41.183]],"QAT":[["Doha (Hamad)",51.6,25.017]],"ROU":[["Constanța",28.65,44.167]],"RUS":[["Saint Petersburg",30.3,59.933],["Novorossiysk",37.783,44.717],["Vladivostok",131.888,43.109],["Nakhodka",133.083,42.75],["Murmansk",33.05,68.983],["Arkhangelsk",40.522,64.53],["Kaliningrad",20.483,54.7],["Petropavlovsk",158.65,53.05],["Magadan",150.717,59.567],["Dudinka",86.167,69.4]],"SAU":[["Jeddah",39.183,21.483],["Dammam",50.2,26.5],["Yanbu",38.05,24.083],["Jazan",42.483,16.9]],"SDN":[["Port Sudan",37.233,19.6]],"SEN":[["Dakar",-17.433,14.683]],"SGP":[["Singapore",103.85,1.283]],"SLB":[["Honiara",159.95,-9.417]],"SLE":[["Freetown",-13.233,8.5]],"SLV":[["Acajutla",-89.833,13.583]],"SOM":[["Mogadishu",45.35,2.033],["Berbera",45.017,10.45],["Bosaso",49.183,11.283],["Kismayo",42.544,-0.387]],"STP":[["São Tomé",6.733,0.35]],"SUR":[["Paramaribo",-55.167,5.833]],"SVN":[["Koper",13.733,45.55]],"SWE":[["Gothenburg",11.955,57.71],["Stockholm",18.05,59.333],["Malmö",12.985,55.623],["Luleå",22.167,65.583],["Sundsvall",17.35,62.383]],"SYC":[["Victoria",55.464,-4.623]],"SYR":[["Latakia",35.767,35.533],["Tartus",35.867,34.9]],"TGO":[["Lomé",1.283,6.133]],"THA":[["Laem Chabang",100.883,13.083],["Songkhla",100.583,7.217],["Phuket",98.4,7.833]],"TLS":[["Dili",125.583,-8.533]],"TON":[["Nukuʻalofa",-175.2,-21.133]],"TTO":[["Port of Spain",-61.517,10.65],["Point Lisas",-61.483,10.383]],"TUN":[["Tunis (Radès)",10.3,36.817],["Sfax",10.77,34.73],["Bizerte",9.88,37.27]],"TUR":[["Istanbul (Ambarlı)",28.7,40.967],["Mersin",34.633,36.8],["İzmir",27.146,38.455],["Samsun",36.35,41.3],["Trabzon",39.767,41.017],["İskenderun",36.167,36.6]],"TUV":[["Funafuti",179.133,-8.517]],"TWN":[["Kaohsiung",120.28,22.61],["Keelung",121.74,25.15],["Taichung",120.51,24.29],["Hualien",121.63,23.98]],"TZA":[["Dar es Salaam",39.3,-6.817],["Tanga",39.117,-5.083],["Mtwara",40.2,-10.267],["Zanzibar",39.183,-6.167]],"UKR":[["Odesa",30.733,46.483],["Mariupol",37.567,47.083]],"URY":[["Montevideo",-56.217,-34.9]],"USA":[["Los Angeles",-118.25,33.75],["Oakland",-122.333,37.817],["Seattle",-122.333,47.6],["Houston",-95.283,29.75],["New Orleans",-90.05,29.95],["Miami",-80.183,25.783],["Savannah",-81.083,32.083],["Norfolk",-76.3,36.85],["New York",-74.15,40.7],["Boston",-71.05,42.35],["Anchorage",-149.9,61.217],["Honolulu",-157.867,21.3],["Dutch Harbor",-166.533,53.9],["Nome",-165.417,64.5],["Duluth",-92.1,46.767]],"VCT":[["Kingstown",-61.233,13.15]],"VEN":[["Puerto Cabello",-68.0,10.483],["La Guaira",-66.933,10.617],["Maracaibo",-71.6,10.633],["Guanta",-64.583,10.25]],"VNM":[["Haiphong",106.683,20.917],["Da Nang",108.217,16.1],["Ho Chi Minh City",106.717,10.767],["Quy Nhon",109.217,13.767]],"VUT":[["Port Vila",168.317,-17.733],["Luganville",167.167,-15.517]],"WSM":[["Apia",-171.767,-13.817]],"YEM":[["Aden",44.95,12.783],["Hodeidah",42.9,14.833],["Mukalla",49.117,14.517]],"ZAF":[["Durban",31.067,-29.867],["Cape Town",18.417,-33.917],["Gqeberha (Ngqura)",25.642,-33.952],["Richards Bay",32.098,-28.81],["Saldanha",17.967,-33.033]]};
+const PORT_CACHE = {}, RIDE_W = 2.5; // a mile on horseback counts as 2.5 at sea: the horse is that much slower
+const PORT_PAUSE = 600;              // a beat at each port, on top of the journey's own time
+// a country's ports; a landlocked country (or one with only a Caspian shore) uses its neighbours', or theirs
+function portsOf(iso) {
+  if (!iso) return [];
+  if (PORT_CACHE[iso]) return PORT_CACHE[iso];
+  const mk = k => (PORTS[k] || []).map(([name, lon, lat]) => ({ name, iso: k, pt: [lon, lat] }));
+  let list = mk(iso);
+  if (!list.length) {
+    const ring = have => CN.map(c => c[0]).filter(k => !have.includes(k) && have.some(i => distKm(i, k) === 0));
+    // the neighbours' own port objects, so their docks are only worked out once
+    const own = k => PORTS[k] ? portsOf(k) : [];
+    const n1 = ring([iso]); list = n1.flatMap(own);
+    if (!list.length) list = ring([iso, ...n1]).flatMap(own);
+  }
+  return PORT_CACHE[iso] = list;
+}
+// where the ship ties up (the nearest open water to the port) and where the horse hands over (the shore beside it)
+function dockOf(P) {
+  if (P.dock !== undefined) return P.dock;
+  if (!SEA) buildSea(true);
+  // water that reaches the open sea: at the map's level of detail a fjord or lagoon can be a pocket of water with land all round
+  const linked = q => { let bi = -1, bd = 9; SEA.forEach((c, i) => { if (!c || inCaspian(c.pt)) return; const d = d3.geoDistance(c.pt, q); if (d < bd) { bd = d; bi = i; } }); return bi >= 0 && (!crossesLand(q, SEA[bi].pt) || !!fineSeaPath(q, SEA[bi].pt)); };
+  let dock = null, tried = new Set();
+  const ok = q => { if (onLand(q) || inCaspian(q)) return false; const key = Math.round(q[0] * 4) + "," + Math.round(q[1] * 4); if (tried.has(key)) return false; tried.add(key); return linked(q); };
+  if (ok(P.pt)) dock = P.pt;
+  for (let r = .03; !dock && r <= 2.5; r += .03) {
+    const n = Math.ceil(2 * Math.PI * r / .03), c = Math.cos(P.pt[1] * Math.PI / 180);
+    for (let k = 0; k < n; k++) { const t = k / n * 2 * Math.PI, q = [P.pt[0] + r * Math.cos(t) / Math.max(.2, c), P.pt[1] + r * Math.sin(t)]; if (ok(q)) { dock = q; break; } }
+  }
+  P.dock = dock;
+  if (dock) {
+    // the quay, where the horse hands over: walking from the dock back to a port on land, the first dry ground;
+    // for a port out on the water, the nearest shore
+    if (onLand(P.pt)) P.quay = gc(dock, P.pt, Math.max(4, Math.ceil(d3.geoDistance(dock, P.pt) / .002))).find(onLand) || P.pt;
+    else {
+      const c = Math.cos(P.pt[1] * Math.PI / 180); P.quay = null;
+      for (let r = .02; !P.quay && r <= .6; r += .02) { const n = Math.ceil(2 * Math.PI * r / .02); for (let k = 0; k < n; k++) { const t = k / n * 2 * Math.PI, q = [dock[0] + r * Math.cos(t) / Math.max(.2, c), dock[1] + r * Math.sin(t)]; if (onLand(q)) { P.quay = q; break; } } }
+      if (!P.quay) P.quay = P.pt;
+    }
+  }
+  return dock;
+}
+// every port's dock and quay worked out in idle moments once Atlas is on, so the first voyage from each port doesn't wait
+let portsWarm = false;
+function warmPorts() {
+  if (portsWarm || theme !== "atlas") return;
+  if (!SEA) { setTimeout(warmPorts, 800); return; }
+  portsWarm = true; const all = Object.keys(PORTS).flatMap(portsOf); let i = 0;
+  const step = () => { const t = performance.now(); while (i < all.length && performance.now() - t < 8) dockOf(all[i++]); if (i < all.length) setTimeout(step, 30); };
+  step();
+}
+const portLabel = (P, iso) => P.iso === iso ? P.name : `${P.name}, ${NAME[P.iso]}`;
+
+// ---------- the harbour and the banner, drawn in the same ink as the ship ----------
+function drawHarbour(ctx, x, y, s, side, now, alpha) {
+  ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.strokeStyle = INK;
+  // a little rise of land
+  ctx.beginPath(); ctx.ellipse(-side * 6, 2, 22, 6, 0, Math.PI, 0); ctx.closePath(); ctx.fillStyle = "#d9c08a"; ctx.fill(); ctx.lineWidth = 1.1; ctx.stroke();
+  // the jetty, reaching out to sea on its posts
+  ctx.save(); ctx.scale(side, 1);
+  ctx.fillStyle = "#a67b4b"; ctx.beginPath(); ctx.rect(2, -2, 26, 4); ctx.fill(); ctx.lineWidth = 1; ctx.stroke();
+  ctx.lineWidth = .6; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.moveTo(5 + i * 4.4, -2); ctx.lineTo(5 + i * 4.4, 2); ctx.stroke(); }
+  ctx.lineWidth = 1.2; [6, 15, 24].forEach(px => { ctx.beginPath(); ctx.moveTo(px, 2); ctx.lineTo(px, 6); ctx.stroke(); });
+  ctx.restore();
+  // two cottages with red roofs
+  [[-side * 16, 0, 9], [-side * 6, 0, 8]].forEach(([hx, hy, w], i) => {
+    ctx.beginPath(); ctx.rect(hx - w / 2, hy - 8 - i, w, 8 + i); ctx.fillStyle = "#efe0bb"; ctx.fill(); ctx.lineWidth = 1; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(hx - w / 2 - 1.5, hy - 8 - i); ctx.lineTo(hx, hy - 14 - i); ctx.lineTo(hx + w / 2 + 1.5, hy - 8 - i); ctx.closePath(); ctx.fillStyle = "#9b2d1f"; ctx.fill(); ctx.stroke();
+    ctx.fillStyle = INK; ctx.fillRect(hx - 1, hy - 4, 2, 4);
+  });
+  // the lighthouse, striped, with its lamp turning
+  const lx = side * 1, top = -30;
+  ctx.beginPath(); ctx.moveTo(lx - 4, 0); ctx.lineTo(lx - 2.6, top); ctx.lineTo(lx + 2.6, top); ctx.lineTo(lx + 4, 0); ctx.closePath(); ctx.fillStyle = "#f6ecd2"; ctx.fill(); ctx.lineWidth = 1.1; ctx.stroke();
+  ctx.save(); ctx.clip(); ctx.fillStyle = "#9b2d1f"; [-8, -18].forEach(by => ctx.fillRect(lx - 5, by - 3, 10, 4)); ctx.restore();
+  const on = (Math.sin(now / 260) + 1) / 2;
+  ctx.beginPath(); ctx.rect(lx - 3, top - 5, 6, 5); ctx.fillStyle = `rgba(255,${200 + on * 40},90,1)`; ctx.fill(); ctx.lineWidth = 1; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(lx - 4, top - 5); ctx.lineTo(lx, top - 9); ctx.lineTo(lx + 4, top - 5); ctx.closePath(); ctx.fillStyle = INK; ctx.fill();
+  const beam = now / 700, g2 = ctx.createRadialGradient(lx, top - 2.5, 1, lx, top - 2.5, 26);
+  g2.addColorStop(0, `rgba(255,230,140,${.55 * on + .2})`); g2.addColorStop(1, "rgba(255,230,140,0)");
+  ctx.fillStyle = g2; ctx.beginPath(); ctx.moveTo(lx, top - 2.5); ctx.arc(lx, top - 2.5, 26, beam - .25, beam + .25); ctx.closePath(); ctx.fill();
+  // a pennant on the lighthouse
+  const fw = Math.sin(now / 170) * 1.2; ctx.beginPath(); ctx.moveTo(lx, top - 9); ctx.lineTo(lx, top - 15); ctx.lineWidth = .8; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(lx, top - 15); ctx.quadraticCurveTo(lx + 3, top - 15 + fw, lx + 6, top - 13.5 + fw); ctx.lineTo(lx, top - 12.5); ctx.closePath(); ctx.fillStyle = "#9b2d1f"; ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+function drawAnchor(ctx, x, y, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.arc(0, -7, 2, 0, 7); ctx.moveTo(0, -5); ctx.lineTo(0, 7); ctx.moveTo(-4, -2.5); ctx.lineTo(4, -2.5);
+  ctx.moveTo(-6.5, 3); ctx.quadraticCurveTo(-5, 7.5, 0, 7.5); ctx.quadraticCurveTo(5, 7.5, 6.5, 3); ctx.stroke();
+  ctx.restore();
+}
+// a parchment ribbon across the top of the globe; it unrolls from the middle, holds, then fades
+function drawBanner(ctx, g, text, t, dur, anchor) {
+  if (t < 0 || t > dur) return;
+  const S = g.size, fs = Math.max(13, Math.min(18, S * .045));
+  ctx.save(); ctx.font = `italic ${fs}px "IM Fell English", Georgia, serif`;
+  const tw = ctx.measureText(text).width + (anchor ? fs * 1.3 : 0), w = Math.min(S - 24, tw + fs * 2.4), h = fs * 2, cx = S / 2, cy = Math.max(h, S * .1);
+  const open = d3.easeCubicOut(Math.min(1, t / 380)), fade = Math.min(1, (dur - t) / 420), half = w / 2 * open;
+  ctx.globalAlpha = fade;
+  // folded tails behind the ribbon
+  [-1, 1].forEach(sd => { const ex = cx + sd * (half - 4); ctx.beginPath(); ctx.moveTo(ex, cy - h * .32); ctx.lineTo(ex + sd * h * .9, cy - h * .32); ctx.lineTo(ex + sd * h * .55, cy + h * .12); ctx.lineTo(ex + sd * h * .9, cy + h * .56); ctx.lineTo(ex, cy + h * .56); ctx.closePath(); ctx.fillStyle = "#d9c49a"; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ctx.stroke(); });
+  ctx.beginPath(); ctx.rect(cx - half, cy - h / 2, half * 2, h); ctx.fillStyle = "#f3e6c4"; ctx.shadowColor = "rgba(59,42,23,.35)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2; ctx.fill(); ctx.shadowColor = "transparent";
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ctx.stroke();
+  ctx.lineWidth = .5; ctx.beginPath(); ctx.rect(cx - half + 3, cy - h / 2 + 3, half * 2 - 6, h - 6); ctx.stroke();
+  ctx.beginPath(); ctx.rect(cx - half, cy - h / 2, half * 2, h); ctx.clip();
+  const tx = cx - tw / 2 + (anchor ? fs * 1.3 : 0);
+  if (anchor) drawAnchor(ctx, cx - tw / 2 + fs * .45, cy, fs / 16);
+  ctx.fillStyle = INK; ctx.textBaseline = "middle"; ctx.textAlign = "left"; ctx.globalAlpha = fade * Math.min(1, Math.max(0, (t - 160) / 260)); ctx.fillText(text, tx, cy + 1);
+  ctx.restore();
+}
+
+// ---------- choosing the ports ----------
+// a dry trail from the traveller's country point to a quay, or null if the horse can't get there without swimming
+function trailTo(p, q, dry) {
+  const dd = d3.geoDistance(p, q); if (dd < .002) return [p, q];
+  const n = Math.max(6, Math.ceil(dd / .004)), w = sample(wiggle(p, q, 40), n);
+  if (w.every(dry)) return w;
+  const st = gc(p, q, n); if (st.every(dry)) return st;
+  if (dd < .8) { const path = fineSeaPath(p, q, 1, true) || (dd < .3 ? fineSeaPath(p, q, 3, true) : null); if (path) { const sm = sample(smooth(path, 2), Math.max(6, Math.ceil(sample(path, 4).L / .004))); if (sm.every(dry)) return sm; const raw = sample(path, Math.max(6, Math.ceil(sample(path, 4).L / .004))); if (raw.every(dry)) return raw; } }
+  return null;
+}
+// the sea passage between two docks: a fine path for short crossings, the ocean grid for long ones
+function passage(da, db) {
+  const d = d3.geoDistance(da, db);
+  if (d < .45) { const p = fineSeaPath(da, db) || fineSeaPath(da, db, 3); if (p) return smooth(p, 2); }
+  // from the dock out to the ocean grid: a straight run of open water if there is one, else a way round on the fine grid
+  const launch = pt => {
+    const cand = []; SEA.forEach((c, i) => { if (!c || inCaspian(c.pt)) return; const dd = d3.geoDistance(c.pt, pt); if (dd < .6) cand.push([dd, i]); }); cand.sort((x, y) => x[0] - y[0]);
+    for (const [, i] of cand.slice(0, 40)) if (!crossesLand(pt, SEA[i].pt)) return [i, [pt, SEA[i].pt]];
+    for (const [, i] of cand.slice(0, 6)) { const p = fineSeaPath(pt, SEA[i].pt) || fineSeaPath(pt, SEA[i].pt, 3); if (p) return [i, p]; }
+    const i = nearestSea2(pt); return [i, [pt, SEA[i].pt]];
+  };
+  const [sa, outA] = launch(da), [sb, outB] = launch(db); let r = seaRoute2(sa, sb); r = r ? smooth(r, 2) : [SEA[sa].pt, SEA[sb].pt];
+  return [...outA.slice(0, -1), ...r, ...outB.slice().reverse().slice(1)];
+}
+// pick the pair of ports that makes the quickest whole trip: ride to the port, sail, ride on from the port
+function planPorts(a, b, isoA, isoB, dry) {
+  const A = isoA ? portsOf(isoA).filter(dockOf) : [], B = portsOf(isoB).filter(dockOf);
+  if (!B.length) return null;
+  const trailA = new Map(), trailB = new Map();
+  // a port on another island close by (the Bahamas, say) still counts: the journey just starts or ends at the port
+  const near = (p, q) => d3.geoDistance(p, q) < .024;
+  const rideA = P => { if (!trailA.has(P)) trailA.set(P, trailTo(a, P.quay, dry) || (near(a, P.quay) ? [] : null)); return trailA.get(P); };
+  const rideB = P => { if (!trailB.has(P)) trailB.set(P, trailTo(P.quay, b, dry) || (near(P.quay, b) ? [] : null)); return trailB.get(P); };
+  const len = pts => pts && pts.length > 1 ? sample(pts, 4).L : 0;
+  const gd = d3.geoDistance, est = [];
+  (A.length ? A : [null]).forEach(pa => B.forEach(pb => est.push([(pa ? RIDE_W * gd(a, pa.quay) + gd(pa.dock, pb.dock) : gd(a, pb.dock)) + RIDE_W * gd(pb.quay, b), pa, pb])));
+  est.sort((x, y) => x[0] - y[0]);
+  let best = null;
+  // the cheapest-looking pairs are worked out properly (real rides, and a sea route that's been kept off land) until no
+  // remaining pair could beat the best so far
+  let tried = 0;
+  for (const [e, pa, pb] of est) {
+    if (best && e >= best.cost) break;
+    const ra = pa ? rideA(pa) : [], rb = rideB(pb); if ((pa && !ra) || !rb) continue;
+    if (++tried > 12) break;
+    const sea = keepAtSea(passage(pa ? pa.dock : a, pb.dock)), cost = RIDE_W * len(ra) + len(sea) + RIDE_W * len(rb);
+    if (!best || cost < best.cost) best = { cost, pa, pb, ra, rb, sea };
+  }
+  return best;
+}
+
+// ================= the voyage =================
+function voyage(g, a, b, onArrive, opts = {}) {
+  if (!SEA) buildSea(true);
+  const legs = [], dd = d3.geoDistance(a, b);
+  const dry = p => d3.geoDistance(p, a) < .012 || d3.geoDistance(p, b) < .012 || onLand(p);
+  const dense = (p, q) => gc(p, q, Math.max(6, Math.ceil(d3.geoDistance(p, q) / .004)));
+  const evenly = pts => sample(pts, Math.max(6, Math.ceil(sample(pts, 4).L / .004)));
+  const landTrail = (p, q) => { const w = evenly(wiggle(p, q, 40)); if (w.every(dry)) return w; const st = dense(p, q); return st.every(dry) ? st : null; };
+  const ia = isoAt(a), ib = isoAt(b), near = ia && ib && distKm(ia, ib) <= 300;
+  // horseback only when it's dry land all the way and the countries are close (as before)
+  let ride = dd < .16 || (near && dd < .6) || dd < .35 ? landTrail(a, b) : null;
+  let plan = null;
+  if (!ride || (dd >= .16 && !near)) plan = ia && ib && portsOf(ia).length ? planPorts(a, b, ia, ib, dry) : null;
+  if (ride && plan && dd >= .16 && !near && plan.cost <= dd * 2.5) ride = null; // sailing is the sensible way round
+  if (ride) plan = null;
+  if (!ride && !plan && near && dd < .6) {
+    const path = fineSeaPath(a, b, 1, true) || fineSeaPath(a, b, 3, true);
+    if (path && sample(path, 4).L <= dd * 1.8) { const sm = evenly(smooth(path, 2)), raw = evenly(path); ride = sm.every(dry) ? sm : raw.every(dry) ? raw : null; }
+  }
+  const rideLeg = pts => { const w = landTrail(pts[0], pts[pts.length - 1]); legs.push({ k: "ride", pts: w || pts }); };
+  let ports = null;
+  if (ride) legs.push({ k: "ride", pts: ride });
+  else if (plan) {
+    // ride to the port, pause, sail, pause, ride on
+    const { pa, pb } = plan; ports = { from: pa, to: pb };
+    if (pa && plan.ra && plan.ra.length > 1 && sample(plan.ra, 4).L > .0005) legs.push({ k: "ride", pts: plan.ra });
+    if (pa) legs.push({ k: "port", role: "depart", P: pa, pts: [pa.dock, pa.dock] });
+    legs.push({ k: "sail", pts: plan.sea });
+    legs.push({ k: "port", role: "arrive", P: pb, pts: [pb.dock, pb.dock] });
+    if (plan.rb && plan.rb.length > 1 && sample(plan.rb, 4).L > .0005) legs.push({ k: "ride", pts: plan.rb });
+  } else {
+    // no usable port (or the start isn't a country): the earlier way, from the nearest coast
+    const coastCell = (p, outbound) => {
+      const cand = []; SEA.forEach((c, i) => { if (!c || inCaspian(c.pt)) return; const d = d3.geoDistance(c.pt, p); if (d < .7) cand.push([d, i]); });
+      cand.sort((x, y) => x[0] - y[0]);
+      for (const [, i] of cand.slice(0, 80)) { const wet = dense(p, SEA[i].pt).map(q => !dry(q)); if (!outbound) wet.reverse(); const f = outbound ? wet.indexOf(true) : wet.lastIndexOf(true); if (f < 0) continue; if (outbound ? wet.slice(f).every(Boolean) : wet.slice(0, f + 1).every(Boolean)) return i; }
+      return nearestSea2(p);
+    };
+    const sa = coastCell(a, true), sb = coastCell(b, false);
+    let route = seaRoute2(sa, sb); route = route ? smooth(route, 2) : [SEA[sa].pt, SEA[sb].pt];
+    const out = dense(a, route[0]), j0 = out.findIndex(p => !dry(p));
+    const home = dense(route[route.length - 1], b), wetHome = home.map(p => !dry(p)), k1 = wetHome.lastIndexOf(true);
+    const sail = [];
+    if (j0 > 1) { rideLeg(out.slice(0, j0)); sail.push(...out.slice(j0 - 1)); } else if (j0 < 0) { rideLeg(out); } else sail.push(...out);
+    sail.push(...route);
+    if (k1 >= 0) sail.push(...home.slice(0, Math.min(home.length, k1 + 2)));
+    legs.push({ k: "sail", pts: keepAtSea(sail) });
+    if (k1 < home.length - 2) rideLeg(home.slice(k1 + 1));
+  }
+  if (opts.onPorts) opts.onPorts(ports);
+  legs.forEach(l => { l.s = l.k === "sail" ? sample(l.pts, Math.max(20, Math.round(sample(l.pts, 4).L * 140 + l.pts.length))) : l.k === "port" ? Object.assign(l.pts.slice(), { L: 0 }) : Object.assign(l.pts.slice(), { L: sample(l.pts, 4).L }); });
+
+  legs.forEach(l => {
+    if (l.k === "port") return;
+    if (l.k === "sail") l.room = easeAlong(l.s.map(clearance), 4);
+    else { let last = null; const w = l.s.map(p => { const v = landWidth(p); if (v != null) last = v; return v; }); const fill = w.map(v => v ?? last ?? .1); l.room = easeAlong(fill, 3); }
+    const R0 = g.size / 2 - 6, cap = l.k === "sail" ? Math.max(1, Math.min(8, .9 / Math.max(.01, l.s.L))) : Math.max(1, Math.min(8, .3 / Math.max(.01, l.s.L)));
+    const want = l.room.map(r => l.k === "sail" ? Math.max(1, Math.min(cap, 26 * .8 / (.8 * r * R0))) : Math.max(1, Math.min(cap, 30 * .7 * 2 / (r * R0))));
+    const w = Math.max(4, Math.round(want.length * .12)), peak = want.map((_, i) => Math.max(...want.slice(Math.max(0, i - w), i + w + 1)));
+    l.zoom = peak.map((_, i) => { const sl = peak.slice(Math.max(0, i - w), i + w + 1); return sl.reduce((m, x) => m + x, 0) / sl.length; });
+  });
+  // at a port the camera holds the zoom the ship sets off (or arrives) with
+  legs.forEach((l, i) => { if (l.k !== "port") return; const sail = legs.find(x => x.k === "sail"); const z = l.role === "depart" ? sail.zoom[0] : sail.zoom[sail.zoom.length - 1]; l.zoom = [z, z]; l.room = l.role === "depart" ? [sail.room[0], sail.room[0]] : [sail.room[sail.room.length - 1], sail.room[sail.room.length - 1]]; });
+  const zoomAt = (L, t) => { const n = L.zoom.length - 1, x = t * n, i = Math.min(Math.max(0, n - 1), Math.floor(x)), f = x - i; return n < 1 ? L.zoom[0] : L.zoom[i] * (1 - f) + L.zoom[i + 1] * f; };
+  legs.forEach(l => {
+    if (l.k === "port") { l.ct = [0, reduce ? 1 : PORT_PAUSE]; l.dur = reduce ? 1 : PORT_PAUSE; return; }
+    const v = l.k === "sail" ? SHIP_SPEED : HORSE_SPEED, ct = [0];
+    for (let i = 0; i < l.s.length - 1; i++) ct.push(ct[i] + d3.geoDistance(l.s[i], l.s[i + 1]) * (l.zoom[i] + l.zoom[i + 1]) / 2 / v * 1000);
+    l.ct = ct; l.dur = reduce ? 1 : Math.max(1, ct[ct.length - 1]);
+  });
+  // no journey runs past 10 seconds of travelling (the pauses at port come on top)
+  const whole = legs.reduce((m, l) => m + (l.k === "port" ? 0 : l.dur), 0);
+  if (whole > MAX_JOURNEY) { const k = MAX_JOURNEY / whole; legs.forEach(l => { if (l.k === "port") return; l.dur *= k; l.ct = l.ct.map(x => x * k); }); }
+  const along = (L, e) => { const ct = L.ct, n = ct.length - 1; if (reduce || e >= ct[n]) return 1; let lo = 0, hi = n; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (ct[m] <= e) lo = m; else hi = m; } return (lo + (e - ct[lo]) / Math.max(1e-6, ct[hi] - ct[lo])) / n; };
+  const roomAt = (L, t) => { const n = L.room.length - 1, x = t * n, i = Math.min(n - 1, Math.floor(x)), f = x - i; return n < 1 ? L.room[0] : L.room[i] * (1 - f) + L.room[i + 1] * f; };
+  const total = legs.reduce((s, l) => s + l.dur, 0), t0 = performance.now();
+  // when each leg starts, for timing the harbours and banners
+  const starts = []; legs.reduce((s, l) => { starts.push(s); return s + l.dur; }, 0);
+  const si = legs.findIndex(l => l.k === "sail"), sail = si >= 0 ? legs[si] : null, sail0 = sail ? starts[si] : 0, sail1 = sail ? sail0 + sail.dur : 0;
+  const names = opts.names || "all", harbours = [], banners = [];
+  if (ports && sail && !reduce) {
+    const { from: pa, to: pb } = ports, ri = legs.findIndex(l => l.k === "ride");
+    if (pa) harbours.push({ P: pa, in: Math.max(0, sail0 - PORT_PAUSE - (ri === 0 ? Math.min(1400, legs[0].dur * .5) : 0)), out: sail0 + Math.min(1600, sail.dur * .35) });
+    harbours.push({ P: pb, in: sail1 - Math.min(1800, sail.dur * .4), out: total + 600 });
+    const depText = pa ? `Departing ${portLabel(pa, ia)}` : null, arrText = names === "all" ? `Approaching ${portLabel(pb, ib)}` : "Land ho!";
+    if (sail.dur >= 3000 || (names !== "all" && depText)) {
+      // two banners: setting off, then nearing land (on a short hop the first makes way for the second)
+      const depDur = sail.dur >= 3000 ? 2300 : Math.max(1300, sail.dur * .55);
+      if (depText) banners.push({ text: depText, at: sail0 - 150, dur: depDur, anchor: true });
+      banners.push({ text: arrText, at: Math.max(sail0 - 150 + (depText ? depDur : 0), sail1 - 2300), dur: 2300 + PORT_PAUSE * .6, anchor: names === "all" });
+    } else if (depText) banners.push({ text: `${pa.name} → ${pb.name}`, at: sail0 - 150, dur: Math.max(2300, sail.dur + PORT_PAUSE), anchor: true });
+    else banners.push({ text: arrText, at: Math.max(0, sail1 - 2300), dur: 2300, anchor: names === "all" });
+  }
+  let arrived = false, fadeT = 0;
+  const where = now => { let e = Math.max(0, now - t0); for (let i = 0; i < legs.length; i++) { if (e <= legs[i].dur || i === legs.length - 1) return [i, legs[i].k === "port" ? Math.min(1, e / legs[i].dur) : along(legs[i], e)]; e -= legs[i].dur; } };
+  return {
+    ports,
+    skip() { if (!arrived) { arrived = true; onArrive && onArrive(); } },
+    update(now) {
+      if (!arrived) { const [li, t] = where(now), L = legs[li], pt = at(L.s, t); follow(g, pt, zoomAt(L, t), .05); if (now - t0 >= total) { arrived = true; fadeT = now; g.moving = false; onArrive && onArrive(); } return true; }
+      return now - fadeT < 2200;
+    },
+    draw(ctx, now) {
+      const [li, t] = arrived ? [legs.length - 1, 1] : where(now), fade = arrived ? Math.max(0, 1 - (now - fadeT) / 2200) : 1, e = now - t0;
+      legs.forEach((L, k) => {
+        if (k > li || L.k === "port") return;
+        const n = L.s.length - 1, upto = k < li ? n : Math.round(t * n);
+        if (L.k === "sail") {
+          ctx.save(); ctx.setLineDash([6, 5]); ctx.lineCap = "round"; ctx.strokeStyle = `rgba(59,42,23,${.75 * fade})`; ctx.lineWidth = 1.8; ctx.beginPath(); let on = false;
+          for (let j = 0; j <= upto; j++) { const p = scr(g, L.s[j]); if (!p) { on = false; continue; } on ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); on = true; }
+          ctx.stroke(); ctx.restore();
+        } else {
+          let acc = 0, side = 1, prev = null;
+          for (let j = 0; j <= upto; j++) { const p = scr(g, L.s[j]); if (!p) { prev = null; continue; } if (prev) { const dx = p[0] - prev[0], dy = p[1] - prev[1]; acc += Math.hypot(dx, dy); const hk = horseScale(g, L.room[Math.min(L.room.length - 1, Math.round(j / (L.s.length - 1) * (L.room.length - 1)))]) / .75; if (acc >= 11 * hk) { acc = 0; side = -side; const ang = Math.atan2(dy, dx); hoofprint(ctx, p[0] - Math.sin(ang) * side * 3 * hk, p[1] + Math.cos(ang) * side * 3 * hk, ang, .85 * fade, hk); } } prev = p; }
+        }
+      });
+      // harbours pop up on the coast as the traveller comes near, and fade once they've moved on
+      harbours.forEach(h => {
+        const u = e - h.in; if (u < 0) return; const outA = Math.max(0, Math.min(1, 1 - (e - h.out) / 450)); if (outA <= 0) return;
+        const q = scr(g, h.P.quay), d = scr(g, h.P.dock); if (!q) return;
+        const pop = Math.min(1, u / 450), s = (reduce ? 1 : d3.easeBackOut.overshoot(2.2)(pop)) * .75;
+        drawHarbour(ctx, q[0], q[1], s, d && d[0] < q[0] ? -1 : 1, now, Math.min(1, pop * 2) * outA * fade);
+      });
+      if (!(arrived && now - fadeT > 1000)) {
+        const L = legs[li], p = scr(g, at(L.s, t)), q = scr(g, at(L.s, Math.min(1, t + .02))) || p;
+        if (p) {
+          ctx.globalAlpha = arrived ? Math.max(0, 1 - (now - fadeT) / 1000) : 1;
+          const room = roomAt(L, t);
+          // at a port the ship waits at the jetty, facing the way it's about to go (or has come)
+          if (L.k === "port") { const sl = legs[si].s, look = scr(g, L.role === "depart" ? sl[Math.min(sl.length - 1, 6)] : sl[Math.max(0, sl.length - 7)]); const k2 = shipScale(g, room); drawShip(ctx, p[0], p[1] + 2 * k2 / .85, k2, look ? (L.role === "depart" ? look[0] < p[0] : look[0] > p[0]) : false, now); }
+          else if (L.k === "sail") { const k2 = shipScale(g, room); drawShip(ctx, p[0], p[1] + 2 * k2 / .85, k2, q[0] < p[0], now); }
+          else { const k2 = horseScale(g, room); drawHorse(ctx, p[0], p[1] + 2 * k2 / .75, k2, q[0] < p[0], now); }
+          ctx.globalAlpha = 1;
+        }
+      }
+      banners.forEach(bn => drawBanner(ctx, g, bn.text, e - bn.at, bn.dur, bn.anchor));
+    }
+  };
+}
+
+
+// ================= Jet set airports: real runways at each end of a flight =================
+/* Airports: each country's main international hubs. Positions and runway headings: OurAirports (ourairports.com, public domain).
+   Each row: code, city, lon, lat, runway heading, drawing scale (x1e6), terminal side, drawing centre lon/lat, [country, if borrowed]. */
+const AIRPORTS={"AFG":[["KBL","Kabul",69.212,34.566,107,143,1,69.212,34.566]],"AGO":[["NBJ","Luanda",13.499,-9.051,60,143,1,13.499,-9.051]],"ALB":[["TIA","Tirana",19.721,41.415,174,143,1,19.841,41.424]],"AND":[["BCN","Barcelona",2.078,41.297,66,143,1,1.931,41.544,"ESP"]],"ARE":[["DXB","Dubai",55.371,25.25,121,143,1,55.627,25.111],["AUH","Abu Dhabi",54.649,24.441,128,137.9,1,54.858,24.402]],"ARG":[["EZE","Buenos Aires",-58.536,-34.822,102,143,1,-58.536,-34.822],["COR","Córdoba",-64.208,-31.312,178,143,1,-64.208,-31.312],["USH","Ushuaia",-68.296,-54.843,86,139.7,1,-68.165,-54.661]],"ARM":[["EVN","Yerevan",44.398,40.149,90,143,1,44.398,40.239]],"ATG":[["ANU","St John's",-61.793,17.137,58,46,1,-61.793,17.137]],"AUS":[["SYD","Sydney",151.177,-33.946,168,143,1,151.026,-33.788],["MEL","Melbourne",144.838,-37.671,171,143,1,144.82,-37.582],["BNE","Brisbane",153.117,-27.384,27,143,1,152.844,-27.463],["PER","Perth",115.967,-31.94,14,143,1,115.967,-31.94],["DRW","Darwin",130.882,-12.415,109,143,1,130.909,-12.615],["ADL","Adelaide",138.533,-34.948,50,143,1,138.843,-34.97]],"AUT":[["VIE","Vienna",16.57,48.11,164,143,1,16.57,48.11]],"AZE":[["GYD","Baku",50.051,40.473,167,52.9,1,50.051,40.473]],"BDI":[["BJM","Bujumbura",29.319,-3.324,172,143,1,29.421,-3.401]],"BEL":[["BRU","Brussels",4.484,50.901,65,143,1,4.484,50.901]],"BEN":[["COO","Cotonou",2.384,6.357,53,143,1,2.42,6.609]],"BFA":[["OUA","Ouagadougou",-1.512,12.353,33,143,1,-1.512,12.353]],"BGD":[["DAC","Dhaka",90.398,23.843,144,143,1,90.398,23.843]],"BGR":[["SOF","Sofia",23.418,42.696,95,143,1,23.418,42.696]],"BHR":[["BAH","Bahrain",50.638,26.267,123,46,1,50.638,26.267]],"BHS":[["NAS","Nassau",-77.466,25.039,135,46,1,-77.466,25.039]],"BIH":[["SJJ","Sarajevo",18.331,43.825,117,143,1,18.331,43.825]],"BLR":[["MSQ","Minsk",28.04,53.888,138,143,1,28.04,53.888]],"BLZ":[["BZE","Belize City",-88.304,17.54,77,143,1,-88.58,17.479]],"BOL":[["VVI","Santa Cruz",-63.135,-17.645,147,143,1,-63.135,-17.645],["LPB","La Paz",-68.189,-16.51,92,143,1,-68.189,-16.51]],"BRA":[["GRU","São Paulo",-46.47,-23.431,74,143,1,-46.47,-23.431],["GIG","Rio de Janeiro",-43.251,-22.81,74,143,1,-43.587,-22.711],["BSB","Brasília",-47.921,-15.869,86,143,1,-47.921,-15.869],["REC","Recife",-34.923,-8.127,162,143,1,-35.066,-7.983],["FOR","Fortaleza",-38.533,-3.776,105,143,1,-38.58,-3.95],["MAO","Manaus",-60.05,-3.039,90,143,1,-60.05,-3.039],["POA","Porto Alegre",-51.167,-29.994,91,143,1,-51.167,-29.994]],"BRB":[["BGI","Bridgetown",-59.491,13.075,76,46,-1,-59.491,13.075]],"BRN":[["BWN","Bandar Seri Begawan",114.928,4.944,31,46,-1,114.928,4.944]],"BTN":[["PBH","Paro",89.425,27.403,151,143,1,89.425,27.403]],"BWA":[["GBE","Gaborone",25.918,-24.555,62,143,1,25.872,-24.475]],"CAF":[["BGF","Bangui",18.519,4.398,165,143,1,18.432,4.375]],"CAN":[["YYZ","Toronto",-79.629,43.676,47,143,1,-79.629,43.676],["YVR","Vancouver",-123.184,49.194,100,143,1,-122.753,49.235],["YUL","Montréal",-73.742,45.468,43,105.4,1,-73.729,45.186],["YYC","Calgary",-114.01,51.119,0,143,1,-114.01,51.119],["YHZ","Halifax",-63.509,44.881,35,143,1,-63.509,44.881],["YEG","Edmonton",-113.58,53.31,34,143,1,-113.58,53.31]],"CHE":[["ZRH","Zürich",8.548,47.458,155,136.8,1,8.602,47.38],["GVA","Geneva",6.109,46.238,46,46,1,6.109,46.238]],"CHL":[["SCL","Santiago",-70.795,-33.39,178,143,1,-70.795,-33.39],["PUQ","Punta Arenas",-70.855,-53.003,89,143,-1,-71.312,-52.737],["ANF","Antofagasta",-70.445,-23.445,7,143,1,-70.238,-23.377]],"CHN":[["PEK","Beijing",116.597,40.077,173,143,1,116.597,40.077],["PVG","Shanghai",121.805,31.143,162,143,1,121.472,31.145],["CAN","Guangzhou",113.299,23.392,14,143,1,113.299,23.392],["CTU","Chengdu",103.946,30.558,24,143,1,103.946,30.558],["URC","Ürümqi",87.479,43.914,74,143,1,87.479,43.914],["KMG","Kunming",102.937,25.11,39,143,1,102.937,25.11],["HRB","Harbin",126.25,45.623,39,143,1,126.25,45.623],["HKG","Hong Kong",113.915,22.312,71,46,1,113.915,22.312]],"CIV":[["ABJ","Abidjan",-3.926,5.261,23,143,1,-3.82,5.51]],"CMR":[["DLA","Douala",9.719,4.006,117,143,1,9.801,4.167],["NSI","Yaoundé",11.553,3.723,10,143,1,11.553,3.723]],"COD":[["FIH","Kinshasa",15.445,-4.386,58,143,1,15.445,-4.386],["FBM","Lubumbashi",27.531,-11.591,66,143,1,27.531,-11.591]],"COG":[["BZV","Brazzaville",15.253,-4.252,50,143,1,15.137,-4.114]],"COL":[["BOG","Bogotá",-74.147,4.702,127,143,1,-74.147,4.702],["CTG","Cartagena",-75.513,10.442,2,143,1,-75.428,10.259],["CLO","Cali",-76.382,3.543,10,143,1,-76.382,3.543]],"COM":[["HAH","Moroni",43.272,-11.534,10,65,-1,43.354,-11.548]],"CPV":[["RAI","Praia",-23.485,14.941,22,46,-1,-23.485,14.941],["SID","Sal",-22.949,16.741,178,46,1,-22.949,16.741]],"CRI":[["SJO","San José",-84.209,9.994,69,143,1,-84.209,9.994]],"CUB":[["HAV","Havana",-82.409,22.989,54,143,1,-82.409,22.989]],"CYP":[["LCA","Larnaca",33.625,34.875,45,143,1,33.391,35.066]],"CZE":[["PRG","Prague",14.26,50.101,65,143,1,14.26,50.101]],"DEU":[["FRA","Frankfurt",8.558,50.027,70,143,1,8.558,50.027],["MUC","Munich",11.786,48.354,83,143,1,11.786,48.354],["BER","Berlin",13.502,52.362,69,143,1,13.502,52.362],["HAM","Hamburg",9.988,53.63,153,143,1,9.988,53.63],["DUS","Düsseldorf",6.767,51.29,53,143,1,6.767,51.29]],"DJI":[["JIB","Djibouti",43.16,11.547,91,143,1,42.882,11.461]],"DMA":[["DOM","Dominica",-61.301,15.547,70,46,1,-61.301,15.547]],"DNK":[["CPH","Copenhagen",12.656,55.618,41,46,1,12.656,55.618]],"DOM":[["SDQ","Santo Domingo",-69.669,18.43,161,143,1,-69.492,18.773],["PUJ","Punta Cana",-68.365,18.567,74,125.5,1,-68.628,18.577]],"DZA":[["ALG","Algiers",3.215,36.694,53,143,1,3.193,36.568]],"ECU":[["UIO","Quito",-78.354,-0.125,0,143,1,-78.354,-0.125],["GYE","Guayaquil",-79.884,-2.157,31,143,1,-79.884,-2.157]],"EGY":[["CAI","Cairo",31.397,30.112,49,143,1,31.397,30.112],["HRG","Hurghada",33.797,27.177,165,137.2,1,33.728,27.071]],"ERI":[["ASM","Asmara",38.911,15.292,74,143,1,38.911,15.292]],"ESP":[["MAD","Madrid",-3.572,40.493,1,143,1,-3.572,40.493],["BCN","Barcelona",2.078,41.297,66,143,1,1.931,41.544],["PMI","Palma",2.739,39.552,59,124,1,2.808,39.766],["AGP","Málaga",-4.5,36.678,133,143,1,-4.747,36.862],["LPA","Gran Canaria",-15.387,27.932,22,91.9,-1,-15.533,27.922]],"EST":[["TLL","Tallinn",24.833,59.413,90,143,1,24.833,59.323]],"ETH":[["ADD","Addis Ababa",38.799,8.978,74,143,1,38.799,8.978]],"FIN":[["HEL","Helsinki",24.963,60.318,48,143,1,24.841,60.385]],"FJI":[["NAN","Nadi",177.438,-17.762,38,143,1,177.438,-17.762]],"FRA":[["CDG","Paris",2.554,49.009,85,143,1,2.554,49.009],["NCE","Nice",7.216,43.658,45,143,1,7.039,43.913],["MRS","Marseille",5.213,43.438,134,143,1,5.386,43.568],["TLS","Toulouse",1.364,43.629,143,143,1,1.364,43.629],["BOD","Bordeaux",-0.715,44.829,46,143,1,-0.715,44.829]],"FSM":[["PNI","Pohnpei",158.21,6.985,90,46,1,158.21,6.985]],"GAB":[["LBV","Libreville",9.412,0.459,154,143,1,9.734,0.416]],"GBR":[["LHR","London",-0.46,51.471,90,143,1,-0.46,51.471],["MAN","Manchester",-2.28,53.349,51,143,1,-2.28,53.349],["EDI","Edinburgh",-3.372,55.95,59,143,1,-3.207,55.795]],"GEO":[["TBS","Tbilisi",44.955,41.669,136,143,1,44.955,41.669]],"GHA":[["ACC","Accra",-0.167,5.605,22,143,1,-0.267,5.84]],"GIN":[["CKY","Conakry",-13.612,9.577,49,52.4,1,-13.47,9.567]],"GMB":[["BJL","Banjul",-16.652,13.338,131,83.6,1,-16.611,13.303]],"GNB":[["OXB","Bissau",-15.654,11.894,19,141.1,1,-15.796,12.036]],"GNQ":[["SSG","Malabo",8.709,3.755,42,110,1,8.719,3.559]],"GRC":[["ATH","Athens",23.945,37.936,37,83.5,1,23.825,38.073],["SKG","Thessaloniki",22.97,40.519,104,143,1,23.028,40.694],["HER","Heraklion",25.18,35.34,95,143,1,25.17,35.25]],"GRD":[["GND","St George's",-61.785,12.004,90,46,-1,-61.785,12.004]],"GTM":[["GUA","Guatemala City",-90.528,14.583,17,143,1,-90.528,14.583]],"GUY":[["GEO","Georgetown",-58.254,6.499,45,143,1,-58.254,6.499]],"HND":[["SAP","San Pedro Sula",-87.924,15.453,40,143,1,-87.924,15.453],["XPL","Comayagua",-87.621,14.382,170,143,1,-87.621,14.382]],"HRV":[["ZAG","Zagreb",16.069,45.743,47,143,1,16.069,45.743],["SPU","Split",16.298,43.539,53,121.6,1,16.339,43.753]],"HTI":[["PAP","Port-au-Prince",-72.293,18.58,87,138.1,1,-72.283,18.406]],"HUN":[["BUD","Budapest",19.262,47.43,132,143,1,19.262,47.43]],"IDN":[["CGK","Jakarta",106.656,-6.126,68,143,1,106.724,-6.293],["DPS","Bali",115.167,-8.748,88,46,1,115.167,-8.748],["KNO","Medan",98.871,3.638,45,143,1,98.871,3.383],["UPG","Makassar",119.554,-5.076,29,140.1,1,119.554,-5.076],["DJJ","Jayapura",140.52,-2.58,127,143,1,140.466,-2.652]],"IND":[["DEL","Delhi",77.095,28.556,103,143,1,77.095,28.556],["BOM","Mumbai",72.868,19.089,89,143,1,73.154,19.093],["BLR","Bengaluru",77.706,13.198,91,143,1,77.706,13.198],["MAA","Chennai",80.169,12.99,71,143,1,79.994,12.931],["CCU","Kolkata",88.448,22.654,6,143,1,88.448,22.654]],"IRL":[["DUB","Dublin",-6.262,53.429,97,142.8,1,-6.58,53.361]],"IRN":[["IKA","Tehran",51.152,35.416,109,143,1,51.152,35.416],["MHD","Mashhad",59.643,36.235,134,143,1,59.643,36.235],["SYZ","Shiraz",52.59,29.539,114,143,1,52.59,29.539]],"IRQ":[["BGW","Baghdad",44.235,33.263,150,143,1,44.235,33.263],["EBL","Erbil",43.947,36.236,0,143,1,43.947,36.236]],"ISL":[["KEF","Reykjavík",-22.606,63.985,90,46,1,-22.606,63.985]],"ISR":[["TLV","Tel Aviv",34.887,32.011,80,95.3,1,34.854,31.823]],"ITA":[["FCO","Rome",12.252,41.805,163,143,1,12.448,41.944],["MXP","Milan",8.728,45.631,170,143,1,8.728,45.631],["VCE","Venice",12.352,45.505,42,143,1,12.16,45.625],["NAP","Naples",14.291,40.886,58,143,1,14.43,41.058],["CTA","Catania",15.066,37.467,84,143,1,14.727,37.438]],"JAM":[["KIN","Kingston",-76.787,17.936,112,143,1,-76.68,18.187],["MBJ","Montego Bay",-77.913,18.503,66,143,1,-77.71,18.293]],"JOR":[["AMM","Amman",35.993,31.723,81,143,1,35.993,31.723]],"JPN":[["HND","Tokyo",139.787,35.55,150,143,1,139.332,35.649],["KIX","Osaka",135.244,34.427,51,143,1,135.552,34.4],["FUK","Fukuoka",130.451,33.586,150,143,1,130.692,33.598],["CTS","Sapporo",141.69,42.775,173,137.7,1,141.793,42.872]],"KAZ":[["ALA","Almaty",77.043,43.354,56,143,1,77.043,43.354],["NQZ","Astana",71.467,51.027,45,143,1,71.467,51.027]],"KEN":[["NBO","Nairobi",36.928,-1.319,54,143,1,36.928,-1.319]],"KGZ":[["BSZ","Bishkek",74.478,43.061,80,143,1,74.257,42.941]],"KHM":[["KTI","Phnom Penh",104.921,11.36,47,143,1,104.921,11.36]],"KIR":[["CXI","Kiritimati",-157.35,1.986,90,46,1,-157.35,1.986]],"KNA":[["SKB","Basseterre",-62.719,17.311,57,46,-1,-62.719,17.311]],"KOR":[["ICN","Seoul",126.451,37.469,145,46,1,126.451,37.469],["PUS","Busan",128.938,35.18,174,143,1,128.915,35.359],["CJU","Jeju",126.493,33.512,58,95.8,1,126.57,33.41]],"KWT":[["KWI","Kuwait City",47.97,29.224,155,143,1,47.783,29.148]],"LAO":[["VTE","Vientiane",102.567,17.985,135,139.8,1,102.633,18.172]],"LBN":[["BEY","Beirut",35.487,33.82,33,143,1,35.637,33.846]],"LBR":[["ROB","Monrovia",-10.362,6.234,31,143,1,-10.424,6.481]],"LBY":[["MJI","Tripoli",13.288,32.892,103,143,1,13.24,32.716],["BEN","Benghazi",20.27,32.097,150,140.7,1,20.413,32.064]],"LCA":[["UVF","Vieux Fort",-60.953,13.733,90,46,-1,-60.953,13.733]],"LIE":[["ZRH","Zürich",8.548,47.458,155,136.8,1,8.602,47.38,"CHE"]],"LKA":[["CMB","Colombo",79.884,7.181,37,143,1,80.084,7.144]],"LSO":[["MSU","Maseru",27.554,-29.456,15,143,1,27.554,-29.456]],"LTU":[["VNO","Vilnius",25.286,54.634,22,143,1,25.286,54.634]],"LUX":[["LUX","Luxembourg",6.212,49.627,57,107.7,1,6.155,49.684]],"LVA":[["RIX","Riga",23.971,56.921,5,143,1,23.942,56.741]],"MAR":[["CMN","Casablanca",-7.59,33.367,164,143,1,-7.56,33.28],["RAK","Marrakesh",-8.036,31.605,96,143,1,-8.036,31.605],["TNG","Tangier",-5.921,35.732,96,143,1,-5.613,35.524]],"MCO":[["NCE","Nice",7.216,43.658,45,143,1,7.039,43.913,"FRA"]],"MDA":[["RMO","Chișinău",28.932,46.928,88,143,1,28.932,46.928]],"MDG":[["TNR","Antananarivo",47.479,-18.797,99,143,1,47.479,-18.797]],"MDV":[["MLE","Malé",73.529,4.192,179,46,1,73.529,4.192]],"MEX":[["MEX","Mexico City",-99.07,19.436,59,143,1,-99.07,19.436],["CUN","Cancún",-86.873,21.041,124,142.9,1,-87.141,20.992],["GDL","Guadalajara",-103.31,20.523,113,143,1,-103.31,20.523],["MTY","Monterrey",-100.107,25.779,121,143,1,-100.107,25.779],["TIJ","Tijuana",-116.97,32.541,99,143,1,-116.67,32.409]],"MHL":[["MAJ","Majuro",171.272,7.065,76,46,1,171.272,7.065]],"MKD":[["SKP","Skopje",21.623,41.958,165,143,1,21.623,41.958]],"MLI":[["BKO","Bamako",-7.95,12.534,57,143,1,-7.95,12.534]],"MLT":[["MLA","Malta",14.492,35.846,132,46,-1,14.492,35.846]],"MMR":[["RGN","Yangon",96.133,16.907,33,143,1,96.133,16.907]],"MNE":[["TGD","Podgorica",19.252,42.359,4,135.5,1,19.145,42.45]],"MNG":[["UBN","Ulaanbaatar",106.82,47.647,105,143,1,106.82,47.647]],"MOZ":[["MPM","Maputo",32.573,-25.921,29,143,1,32.398,-25.834]],"MRT":[["NKC","Nouakchott",-15.97,18.31,150,143,1,-15.805,18.4]],"MUS":[["MRU","Mauritius",57.684,-20.43,117,84.4,1,57.558,-20.31]],"MWI":[["LLW","Lilongwe",33.781,-13.789,131,143,1,33.781,-13.789]],"MYS":[["KUL","Kuala Lumpur",101.71,2.746,146,143,1,101.734,2.871],["BKI","Kota Kinabalu",116.049,5.933,23,143,1,116.216,5.863],["KCH","Kuching",110.353,1.487,68,133.2,1,110.353,1.487],["PEN","Penang",100.276,5.296,42,46,1,100.276,5.296]],"NAM":[["WDH","Windhoek",17.471,-22.48,64,143,1,17.471,-22.48]],"NER":[["NIM","Niamey",2.184,13.482,87,143,1,2.184,13.482]],"NGA":[["LOS","Lagos",3.321,6.577,0,137.2,1,3.321,6.663],["ABV","Abuja",7.263,9.007,35,143,1,7.263,9.007]],"NIC":[["MGA","Managua",-86.168,12.142,97,143,1,-86.168,12.142]],"NLD":[["AMS","Amsterdam",4.764,52.309,3,143,1,4.764,52.309]],"NOR":[["OSL","Oslo",11.1,60.194,16,143,1,11.1,60.194],["BGO","Bergen",5.218,60.293,170,66.5,1,5.468,60.315],["TOS","Tromsø",18.919,69.683,13,143,1,19.304,69.466]],"NPL":[["KTM","Kathmandu",85.359,27.697,22,143,1,85.359,27.697]],"NRU":[["INU","Nauru",166.92,-0.548,121,46,-1,166.92,-0.548]],"NZL":[["AKL","Auckland",174.786,-37.012,72,103.1,1,175.094,-37.137],["CHC","Christchurch",172.532,-43.489,41,143,1,172.357,-43.498]],"OMN":[["MCT","Muscat",58.285,23.6,85,143,1,58.294,23.51],["SLL","Salalah",54.091,17.039,71,143,1,54.03,17.209]],"PAK":[["KHI","Karachi",67.161,24.907,74,143,1,67.229,25.018],["ISB","Islamabad",72.826,33.549,101,143,1,72.826,33.549],["LHE","Lahore",74.404,31.522,1,139.6,1,74.301,31.523]],"PAN":[["PTY","Panama City",-79.383,9.071,30,143,1,-79.496,9.239]],"PER":[["LIM","Lima",-77.114,-12.022,154,143,1,-76.866,-11.903],["CUZ","Cusco",-71.939,-13.536,96,143,1,-71.939,-13.536]],"PHL":[["MNL","Manila",121.02,14.509,60,143,1,121.067,14.431],["CEB","Cebu",123.98,10.309,45,95.8,-1,123.85,10.437],["DVO","Davao",125.646,7.126,49,143,1,125.399,7.271]],"PLW":[["ROR","Koror",134.544,7.367,91,46,-1,134.544,7.367]],"PNG":[["POM","Port Moresby",147.22,-9.443,148,143,1,147.201,-9.242]],"POL":[["WAW","Warsaw",20.967,52.166,152,143,1,20.967,52.166],["KRK","Kraków",19.785,50.078,78,143,1,19.785,50.078],["GDN","Gdańsk",18.466,54.378,113,143,1,18.466,54.378]],"PRK":[["FNJ","Pyongyang",125.67,39.224,163,136.7,1,125.67,39.224]],"PRT":[["LIS","Lisbon",-9.136,38.781,22,134.2,1,-9.035,38.749],["OPO","Porto",-8.681,41.248,173,143,1,-8.443,41.27]],"PRY":[["ASU","Asunción",-57.519,-25.24,10,143,1,-57.421,-25.256]],"PSE":[["AMM","Amman",35.993,31.723,81,143,1,35.993,31.723,"JOR"],["TLV","Tel Aviv",34.887,32.011,80,95.3,1,34.854,31.823,"ISR"]],"QAT":[["DOH","Doha",51.608,25.273,156,143,1,51.335,25.163]],"ROU":[["OTP","Bucharest",26.103,44.572,84,143,1,26.103,44.572]],"RUS":[["SVO","Moscow",37.387,55.977,75,143,1,37.387,55.977],["LED","St Petersburg",30.263,59.8,106,143,1,30.263,59.8],["AER","Sochi",39.957,43.45,58,143,1,39.957,43.45],["SVX","Yekaterinburg",60.803,56.743,94,143,1,60.803,56.743],["OVB","Novosibirsk",82.619,55.02,170,143,1,82.619,55.02],["IKT","Irkutsk",104.396,52.267,114,143,1,104.396,52.267],["VVO","Vladivostok",132.148,43.396,61,143,1,132.148,43.396],["PKC","Petropavlovsk",158.451,53.169,157,143,1,158.451,53.169],["KGD","Kaliningrad",20.599,54.892,66,143,1,20.599,54.892]],"RWA":[["KGL","Kigali",30.14,-1.969,100,143,1,30.14,-1.969]],"SAU":[["RUH","Riyadh",46.699,24.958,150,143,1,46.699,24.958],["JED","Jeddah",39.157,21.68,160,143,1,39.339,21.742],["DMM","Dammam",49.798,26.469,165,143,1,49.798,26.469]],"SDN":[["PZU","Port Sudan",37.234,19.435,165,143,1,37.142,19.412],["KRT","Khartoum",32.553,15.589,177,143,1,32.553,15.589]],"SEN":[["DSS","Dakar",-17.073,14.671,179,143,1,-16.887,14.674]],"SGP":[["SIN","Singapore",103.994,1.35,23,46,-1,103.994,1.35]],"SLB":[["HIR","Honiara",160.055,-9.428,68,135.4,1,160.12,-9.586]],"SLE":[["FNA","Freetown",-13.195,8.616,107,143,1,-12.907,8.623]],"SLV":[["SAL","San Salvador",-89.056,13.444,70,143,1,-89.032,13.644]],"SMR":[["BLQ","Bologna",11.289,44.535,117,143,1,11.289,44.535,"ITA"]],"SOM":[["MGQ","Mogadishu",45.305,2.014,50,143,1,45.327,2.268],["HGA","Hargeisa",44.083,9.514,55,143,1,44.083,9.514]],"SRB":[["BEG","Belgrade",20.309,44.818,122,143,1,20.309,44.818]],"SSD":[["JUB","Juba",31.601,4.872,130,143,1,31.601,4.872]],"STP":[["TMS","São Tomé",6.712,0.378,103,46,1,6.712,0.378]],"SUR":[["PBM","Paramaribo",-55.188,5.453,90,143,1,-55.188,5.453]],"SVK":[["BTS","Bratislava",17.213,48.17,134,143,1,17.401,48.3]],"SVN":[["LJU","Ljubljana",14.458,46.224,126,143,1,14.458,46.224]],"SWE":[["ARN","Stockholm",17.929,59.648,10,143,1,17.929,59.648],["GOT","Gothenburg",12.28,57.663,26,135,1,12.28,57.663],["LLA","Luleå",22.122,65.544,137,143,1,21.513,65.68]],"SWZ":[["SHO","Manzini",31.717,-26.359,0,143,1,31.717,-26.359]],"SYC":[["SEZ","Mahé",55.522,-4.674,125,46,1,55.522,-4.674]],"SYR":[["DAM","Damascus",36.516,33.411,48,143,1,36.516,33.411]],"TCD":[["NDJ","N'Djamena",15.034,12.134,46,143,1,15.233,12.322]],"TGO":[["LFW","Lomé",1.255,6.166,39,142.3,1,1.228,6.418]],"THA":[["BKK","Bangkok",100.747,13.681,14,140.1,1,100.769,13.767],["HKT","Phuket",98.317,8.113,85,46,1,98.317,8.113],["CNX","Chiang Mai",98.963,18.767,0,143,1,98.963,18.767]],"TJK":[["DYU","Dushanbe",68.823,38.544,90,143,1,68.823,38.544]],"TKM":[["ASB","Ashgabat",58.361,37.987,119,143,1,58.361,37.987]],"TLS":[["DIL","Dili",125.525,-8.547,77,143,1,125.546,-8.635]],"TON":[["TBU","Nukuʻalofa",-175.149,-21.241,122,46,-1,-175.149,-21.241]],"TTO":[["POS","Port of Spain",-61.338,10.595,90,125.9,1,-61.257,10.674]],"TUN":[["TUN","Tunis",10.227,36.851,12,143,1,10.07,36.693],["DJE","Djerba",10.777,33.874,88,49,1,10.854,33.814]],"TUR":[["IST","Istanbul",28.732,41.275,174,91.8,1,28.672,41.154],["AYT","Antalya",30.801,36.899,6,143,1,30.836,37.168],["ESB","Ankara",32.995,40.128,30,143,1,32.995,40.128],["ADB","İzmir",27.157,38.292,167,143,1,27.157,38.292]],"TUV":[["FUN","Funafuti",179.197,-8.524,30,46,1,179.197,-8.524]],"TWN":[["TPE","Taipei",121.233,25.078,49,143,1,121.223,24.951],["KHH","Kaohsiung",120.35,22.577,92,136.7,1,120.543,22.743]],"TZA":[["DAR","Dar es Salaam",39.207,-6.873,45,143,1,39.079,-7],["JRO","Kilimanjaro",37.074,-3.427,87,143,1,37.074,-3.427]],"UGA":[["EBB","Entebbe",32.444,0.042,171,143,1,32.444,0.042]],"UKR":[["KBP","Kyiv",30.895,50.345,3,143,1,30.895,50.345],["ODS","Odesa",30.673,46.427,156,143,1,30.447,46.555],["LWO","Lviv",23.956,49.812,136,143,1,23.956,49.812]],"URY":[["MVD","Montevideo",-56.026,-34.836,53,143,1,-56.07,-34.638]],"USA":[["JFK","New York",-73.779,40.639,121,71.1,1,-73.718,40.716],["LAX","Los Angeles",-118.408,33.943,83,143,1,-118.219,34.144],["ATL","Atlanta",-84.428,33.637,90,143,1,-84.428,33.637],["ORD","Chicago",-87.905,41.979,90,143,1,-87.905,41.979],["DFW","Dallas",-97.038,32.897,0,143,1,-97.038,32.897],["MIA","Miami",-80.29,25.796,87,143,1,-80.495,25.876],["SEA","Seattle",-122.31,47.448,0,143,1,-122.177,47.448],["DEN","Denver",-104.674,39.86,1,143,1,-104.674,39.86],["SFO","San Francisco",-122.375,37.62,118,143,1,-122.174,37.535],["ANC","Anchorage",-149.993,61.179,90,143,1,-149.806,61.359],["HNL","Honolulu",-157.926,21.318,90,87,1,-157.985,21.428],["BOS","Boston",-71.008,42.362,135,143,1,-71.18,42.234]],"UZB":[["TAS","Tashkent",69.281,41.258,76,143,1,69.31,41.171]],"VAT":[["FCO","Rome",12.252,41.805,163,143,1,12.448,41.944,"ITA"]],"VCT":[["SVD","Kingstown",-61.149,13.16,21,46,-1,-61.149,13.16]],"VEN":[["CCS","Caracas",-66.991,10.602,88,143,1,-66.896,10.515]],"VNM":[["SGN","Ho Chi Minh City",106.652,10.819,69,143,1,106.652,10.819],["HAN","Hanoi",105.807,21.221,107,143,1,105.807,21.221],["DAD","Da Nang",108.199,16.044,172,143,1,108.026,15.93]],"VUT":[["VLI","Port Vila",168.32,-17.699,118,72.5,1,168.385,-17.68]],"WSM":[["APW","Apia",-172.008,-13.83,89,49.9,-1,-171.909,-13.923]],"XKX":[["PRN","Pristina",21.036,42.573,176,143,1,21.036,42.573]],"YEM":[["ADE","Aden",45.03,12.83,77,143,1,44.878,13.073],["SAH","Sanaʽa",44.22,15.476,0,143,1,44.22,15.476]],"ZAF":[["JNB","Johannesburg",28.247,-26.14,14,143,1,28.247,-26.14],["CPT","Cape Town",18.604,-33.974,166,143,1,18.762,-33.755],["DUR","Durban",31.118,-29.613,37,143,1,30.953,-29.504]],"ZMB":[["LUN","Lusaka",28.453,-15.331,95,143,1,28.453,-15.331]],"ZWE":[["HRE","Harare",31.093,-17.932,46,143,1,31.093,-17.932]]};
+const APT_CACHE = {};
+function airportsOf(iso) {
+  if (!iso) return [];
+  return APT_CACHE[iso] || (APT_CACHE[iso] = (AIRPORTS[iso] || []).map(([code, city, lon, lat, hdg, k, side, clon, clat, owner]) => ({ code, city, pt: [lon, lat], hdg, k: k * 1e-6, side, c: [clon, clat], owner: owner || iso })));
+}
+// the line under an answer, once you've given it: where the ship docked or the jet landed
+const arrivedLine = (P, iso) => !P ? "" : P.code ? `✈ Landed at ${airportLabel(P, iso)}` : `⚓ Docked at ${portLabel(P, iso)}`;
+const airportLabel = (A, iso) => `${A.city} (${A.code})${A.owner !== iso ? `, ${NAME[A.owner] || ""}` : ""}`.replace(/, $/, "");
+// a point d radians along a compass bearing, and the bearing from one point to another
+function destPt(p, brg, d) { const r = Math.PI / 180, la1 = p[1] * r, lo1 = p[0] * r, b = brg * r; const la2 = Math.asin(Math.sin(la1) * Math.cos(d) + Math.cos(la1) * Math.sin(d) * Math.cos(b)); const lo2 = lo1 + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(la1), Math.cos(d) - Math.sin(la1) * Math.sin(la2)); return [lo2 / r, la2 / r]; }
+const brgOf = (a, b) => { const r = Math.PI / 180, y = Math.sin((b[0] - a[0]) * r) * Math.cos(b[1] * r), x = Math.cos(a[1] * r) * Math.sin(b[1] * r) - Math.sin(a[1] * r) * Math.cos(b[1] * r) * Math.cos((b[0] - a[0]) * r); return (Math.atan2(y, x) / r + 360) % 360; };
+// the pair of airports for the flight: the main hubs, unless another saves a good deal of flying (never the same airport twice)
+function pickAirports(isoA, isoB, a) {
+  const A = airportsOf(isoA), B = airportsOf(isoB); if (!B.length) return null;
+  let best = null;
+  (A.length ? A : [null]).forEach((pa, i) => B.forEach((pb, j) => { if (pa && pa.code === pb.code) return; const d = d3.geoDistance(pa ? pa.pt : a, pb.pt) * (1 + .2 * i + .2 * j); if (!best || d < best.d) best = { d, pa, pb }; }));
+  return best;
+}
+// which way along the runway: the end that points most nearly the way the plane is going
+const runwayWay = (hdg, want) => Math.cos((want - hdg) * Math.PI / 180) >= 0 ? hdg : (hdg + 180) % 360;
+
+// ---------- the airport, seen from above, drawn to the map's own scale (s = pixels per drawing unit) ----------
+function drawAirport(ctx, x, y, ang, s, side, now, alpha) {
+  ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.rotate(ang); ctx.scale(s, s * side); ctx.lineJoin = "round";
+  const L = 66, Wd = 9, px = 1 / s; // px: one screen pixel, for lines that should stay crisp
+  ctx.fillStyle = "#3a414c"; ctx.beginPath(); ctx.roundRect(-20, 9, 30, 13, 3); ctx.fill();
+  ctx.strokeStyle = "#ffcc33"; ctx.lineWidth = Math.max(1.2, px); ctx.beginPath(); ctx.moveTo(-L / 2 + 6, 7.5); ctx.lineTo(L / 2 - 6, 7.5); ctx.moveTo(-14, 7.5); ctx.lineTo(-14, 10); ctx.moveTo(4, 7.5); ctx.lineTo(4, 10); ctx.stroke();
+  ctx.fillStyle = "#d9dee5"; ctx.strokeStyle = "#0b0e12"; ctx.lineWidth = Math.max(1, px); ctx.beginPath(); ctx.roundRect(-17, 14, 24, 6, 2); ctx.fill(); ctx.stroke();
+  ctx.lineWidth = 1.2; ctx.strokeStyle = "#d9dee5"; [-13, -7, -1, 5].forEach(gx => { ctx.beginPath(); ctx.moveTo(gx, 14); ctx.lineTo(gx, 11.5); ctx.stroke(); });
+  ctx.fillStyle = "#d9dee5"; ctx.beginPath(); ctx.arc(15, 16, 3.2, 0, 7); ctx.fill(); ctx.strokeStyle = "#0b0e12"; ctx.stroke();
+  const blink = Math.floor(now / 450) % 2; ctx.fillStyle = blink ? "#7CFC9A" : "#ffffff"; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8; ctx.beginPath(); ctx.arc(15, 16, 1.4, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+  ctx.fillStyle = "#23282f"; ctx.fillRect(-L / 2, -Wd / 2, L, Wd); ctx.strokeStyle = "#0b0e12"; ctx.lineWidth = Math.max(1, px); ctx.strokeRect(-L / 2, -Wd / 2, L, Wd);
+  ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = .6; ctx.strokeRect(-L / 2 + 1.2, -Wd / 2 + 1.2, L - 2.4, Wd - 2.4);
+  ctx.fillStyle = "#fff"; [-1, 1].forEach(e => { for (let k = 0; k < 4; k++) ctx.fillRect(e * (L / 2 - 4.5) - 1.6, -Wd / 2 + 1.8 + k * 1.6, 3.2, .9); });
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = .8; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(-L / 2 + 8, 0); ctx.lineTo(L / 2 - 8, 0); ctx.stroke(); ctx.setLineDash([]);
+  const n = 12, chase = (now / 70) % n;
+  for (let k = 0; k <= n; k++) { const lx = -L / 2 + k * L / n, hot = Math.abs(k - chase) < 1.2 || Math.abs(k - chase - n) < 1.2; [-1, 1].forEach(sd => { ctx.fillStyle = hot ? "#ffe066" : "rgba(255,204,51,.45)"; if (hot) { ctx.shadowColor = "#ffcc33"; ctx.shadowBlur = 6; } ctx.beginPath(); ctx.arc(lx, sd * (Wd / 2 + 1.6), hot ? 1.3 : .9, 0, 7); ctx.fill(); ctx.shadowBlur = 0; }); }
+  ctx.restore();
+}
+// ---------- a split-flap board across the top of the globe ----------
+const FLAP_CH = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+function drawBoard(ctx, g, label, text, t, dur, spin) {
+  if (t < 0 || t > dur) return;
+  const S = g.size, chars = [...text.toUpperCase()], fs = Math.max(12, Math.min(18, S * .042));
+  ctx.save(); ctx.font = `700 ${fs * .62}px "Barlow", "Chivo Mono", sans-serif`;
+  const lw = ctx.measureText(label).width + fs * 1.9, room = S - 28 - lw, cw = Math.min(fs * .82, room / chars.length), ch = cw * 1.42, w = lw + chars.length * (cw + 1.5) + 10, h = ch + 10;
+  const x0 = (S - w) / 2, y0 = Math.max(8, S * .07), enter = d3.easeCubicOut(Math.min(1, t / 260)), fade = Math.min(1, (dur - t) / 380);
+  ctx.globalAlpha = fade; ctx.translate(0, (1 - enter) * -14);
+  ctx.fillStyle = "#0b0e12"; ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3; ctx.beginPath(); ctx.roundRect(x0, y0, w, h, 4); ctx.fill(); ctx.shadowColor = "transparent";
+  ctx.strokeStyle = "#ffcc33"; ctx.lineWidth = 1.2; ctx.stroke();
+  const ly = y0 + h / 2; ctx.save(); ctx.translate(x0 + fs * .75, ly); ctx.rotate(label.startsWith("ARR") ? .45 : -.45); ctx.scale(.42, .42); planeShape(ctx); ctx.fillStyle = "#ffcc33"; ctx.fill(); ctx.restore();
+  ctx.fillStyle = "#ffcc33"; ctx.textBaseline = "middle"; ctx.fillText(label, x0 + fs * 1.45, ly + 1);
+  ctx.font = `700 ${cw * 1.05}px "Chivo Mono", "Barlow", monospace`; ctx.textAlign = "center";
+  chars.forEach((c, i) => {
+    const fx = x0 + lw + i * (cw + 1.5), fy = y0 + 5, settle = 300 + i * 55, stop = !spin && t > settle, tick = Math.floor((t + i * 37) / 55);
+    ctx.fillStyle = "#1b2129"; ctx.fillRect(fx, fy, cw, ch);
+    const show = c === " " ? (stop || spin ? "" : FLAP_CH[(tick * 7 + i * 3) % FLAP_CH.length]) : stop ? c : FLAP_CH[(tick * 7 + i * 13) % FLAP_CH.length];
+    if (show) { ctx.fillStyle = "#ffcc33"; ctx.fillText(show, fx + cw / 2, fy + ch / 2 + 1); }
+    ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.fillRect(fx, fy + ch / 2 - .5, cw, 1);
+    if (!stop && c !== " ") { const f = ((t + i * 37) % 55) / 55; ctx.fillStyle = `rgba(255,255,255,${.08 * (1 - f)})`; ctx.fillRect(fx, fy, cw, ch / 2 * (1 - f)); }
+  });
+  ctx.restore();
+}
+// ================= the flight: one path on the map, from the start of one runway to the end of the other =================
+const ROLL = 1100, ROLLOUT = 1000;
+function jetTrip(g, a, b, onArrive, opts = {}) {
+  const ia = isoAt(a), ib = isoAt(b), pick = ib ? pickAirports(ia, ib, a) : null;
+  if (opts.onPorts) opts.onPorts(pick ? { from: pick.pa, to: pick.pb } : null);
+  if (!pick || reduce) return planeTrip(g, a, b, onArrive);
+  const pa = pick.pa, pb = pick.pb, base = g.size / 2 - 6;
+  // how close the camera comes for each runway to look the right size (about 55 pixels long)
+  const zClose = A => Math.max(1.5, Math.min(60, .72 / (A.k * base)));
+  const A0 = pa ? pa.c : a, B0 = pb.c, D = d3.geoDistance(A0, B0), maxH = .05 + .12 * Math.min(1, D / 1.6);
+  const dA = pa ? runwayWay(pa.hdg, brgOf(pa.c, B0)) : 0, dB = runwayWay(pb.hdg, (brgOf(B0, A0) + 180) % 360);
+  const hA = pa ? pa.k * 33 : 0, hB = pb.k * 33;
+  // climb-out straight off the runway, then a turn onto the great circle; at the far end a turn onto a straight final approach
+  const leg = (H) => Math.min(D * .25, Math.max(H * 5, Math.min(.05, D * .12)));
+  const T0 = destPt(B0, (dB + 180) % 360, hB * .62), E0 = destPt(B0, dB, hB * .5), F0 = destPt(T0, (dB + 180) % 360, leg(hB));
+  let roll = [], L0 = a;
+  const coarse = [];
+  if (pa) { const S0 = destPt(A0, (dA + 180) % 360, hA * .82); L0 = destPt(A0, dA, hA * .5); roll = gc(S0, L0, 16); coarse.push(L0, destPt(L0, dA, leg(hA))); } else coarse.push(a);
+  const mid = coarse[coarse.length - 1], nm = Math.max(2, Math.ceil(d3.geoDistance(mid, F0) / .06));
+  for (let i = 1; i < nm; i++) coarse.push(d3.geoInterpolate(mid, F0)(i / nm));
+  coarse.push(F0, T0);
+  const sm = smooth(coarse, 4), air = sample(sm, Math.max(80, Math.ceil(sample(sm, 4).L / .0015))), rollout = gc(T0, E0, 16);
+  // height above the ground through the flight (zero on the runways); a flight with no runway behind it starts at cruising height
+  const altAt = u => maxH * (pa ? Math.sin(Math.PI * u) : Math.sin(Math.PI * (.5 + .5 * u))) ** .6;
+  const zA = pa ? zClose(pa) : g.zoom, zB = zClose(pb), z0 = g.zoom, zC = Math.max(1, Math.min(8, .9 / Math.max(.01, D))), zEnd = Math.max(1.2, Math.min(4, z0));
+  // the camera only ever zooms smoothly, so the bigger the change in zoom, the more time each stage gets
+  const span = (p, q) => Math.abs(Math.log(Math.max(p, q) / Math.min(p, q)));
+  const pre = pa ? 600 + 700 * span(z0, zA) : 0, r0 = pa ? ROLL : 0, SETTLE = 600 + 700 * span(zB, zEnd);
+  // the pull-back after take-off and the push-in before landing each get their own stretch of the flight
+  const ZA = pa ? 400 + 650 * span(zA, zC) : 0, ZB = 400 + 650 * span(zB, zC);
+  const FLY = Math.max(Math.min(4400, 1800 + D * 1400), ZA + ZB + 600);
+  const tRoll = pre, tAir = pre + r0, tLand = tAir + FLY, tSettle = tLand + ROLLOUT, total = tSettle + SETTLE;
+  const flyU = t => .5 - .5 * Math.cos(Math.PI * t);
+  // the camera's zoom while airborne, from how high the plane is: close over each runway, out at cruise
+  const W = u => { const w = altAt(u) / maxH; return w * w * (3 - 2 * w); };
+  // zoom moves in proportion (log scale), so a 30x change feels as even as a 2x one
+  const lz = (p, q, k) => Math.exp(Math.log(p) + (Math.log(q) - Math.log(p)) * k);
+  const zoomAir = e => { const ta = e - tAir, tb = tLand - e; return ta < ZA ? lz(zA, zC, smoothstep(ta / ZA)) : tb < ZB ? lz(zB, zC, smoothstep(tb / ZB)) : zC; };
+  // where the plane is at e ms: a point on the map, its height and its place along the whole path
+  const at2 = (pts, u) => at(pts, Math.max(0, Math.min(1, u)));
+  const state = e => {
+    if (e < tRoll) return { pt: roll.length ? roll[0] : air[0], h: 0, ground: !!pa, next: roll.length ? roll[1] : air[1] };
+    if (e < tAir) { const k = ((e - tRoll) / r0) ** 2; return { pt: at2(roll, k), h: 0, ground: true, next: at2(roll, k + .05) }; }
+    if (e < tLand) { const u = flyU((e - tAir) / FLY); return { pt: at2(air, u), h: altAt(u), u, next: at2(air, u + .004), nh: altAt(Math.min(1, u + .004)) }; }
+    const k = 1 - (1 - Math.min(1, (e - tLand) / ROLLOUT)) ** 2; return { pt: at2(rollout, k), h: 0, ground: true, next: at2(rollout, Math.min(1, k + .05)), landed: (e - tLand) / ROLLOUT };
+  };
+  const zoomAt = e => {
+    if (e < tRoll) return lz(z0, zA, smoothstep(Math.max(0, (e / pre - .25) / .75)));
+    if (e < tAir) return zA;
+    if (e < tLand) return zoomAir(e);
+    if (e < tSettle) return zB;
+    const k = (e - tSettle) / SETTLE; return lz(zB, zEnd, smoothstep(Math.min(1, k / .8)));
+  };
+  const names = opts.names || "all", boards = [];
+  const arrAt = tAir + FLY * .62;
+  if (pa) boards.push({ label: "DEPARTING", text: `${pa.code} ${pa.city}`, at: 0, dur: Math.min(tAir + 1800, arrAt - 80) });
+  boards.push({ label: "ARRIVING", text: names === "all" ? `${pb.code} ${pb.city}` : "XXX XXXXXXXX", at: arrAt, dur: total - arrAt + 900, spin: names !== "all" });
+  const showA = pa ? { in: 0, out: tAir + FLY * .3 } : null, showB = { in: tAir + FLY * .55, out: total + 900 };
+  const t0 = performance.now(), c0 = [-g.rot[0], -g.rot[1]]; let arrived = false, fadeT = 0, lastAng = null;
+  const centreAt = e => e < tRoll ? d3.geoInterpolate(c0, roll.length ? roll[0] : air[0])(smoothstep(Math.min(1, e / (pre * .8)))) : state(e).pt;
+  return {
+    ports: { from: pa, to: pb },
+    skip() { if (!arrived) { arrived = true; onArrive && onArrive(); } },
+    update(now) {
+      const e = now - t0;
+      if (!arrived) {
+        // the camera stays on the plane, pulling back as it climbs away and pushing in as it comes down
+        // after landing the camera drifts from the runway to the middle of the country as it pulls back
+        const c = e < tSettle ? centreAt(e) : d3.geoInterpolate(B0, LP[ib] || B0)(smoothstep(Math.min(1, Math.max(0, (e - tSettle) / SETTLE - .2) / .8)));
+        g.rot = [-c[0], Math.max(-75, Math.min(75, -c[1]))];
+        g.zoom = zoomAt(Math.min(e, total)); g.moving = true;
+        if (e >= total) { arrived = true; fadeT = now; g.moving = false; onArrive && onArrive(); }
+        return true;
+      }
+      return now - fadeT < 1400;
+    },
+    draw(ctx, now) {
+      const e = arrived ? total + (now - fadeT) : now - t0, fade = arrived ? Math.max(0, 1 - (now - fadeT) / 1300) : 1, R = globeR(g);
+      // the airports, drawn to the map's scale; each one springs up as it appears
+      [[showA, pa], [showB, pb]].forEach(([sh, P]) => {
+        if (!sh || !P) return; const u = e - sh.in; if (u < 0) return; const out = Math.max(0, Math.min(1, 1 - (e - sh.out) / 400)); if (out <= 0) return;
+        const q = scr(g, P.c), q2 = scr(g, destPt(P.c, P.hdg, P.k * 20)); if (!q || !q2) return;
+        const pop = Math.min(1, u / 420), s = P.k * R * d3.easeBackOut.overshoot(1.6)(pop);
+        if (s * 66 < 3) return;
+        drawAirport(ctx, q[0], q[1], Math.atan2(q2[1] - q[1], q2[0] - q[0]), s, P.side, now, Math.min(1, pop * 2) * out * fade);
+      });
+      // vapour trail while airborne
+      if (e > tAir && e < tLand + 600) {
+        const uf = flyU(Math.min(1, (e - tAir) / FLY)), u0 = Math.max(0, uf - .4);
+        ctx.save(); ctx.lineCap = "round"; ctx.strokeStyle = `rgba(255,255,255,${.7 * fade * Math.min(1, (tLand + 600 - e) / 600)})`; ctx.lineWidth = 2.2; ctx.beginPath(); let on = false;
+        for (let k = 0; k <= 50; k++) { const uu = u0 + (uf - u0) * k / 50; if (altAt(uu) < maxH * .25) { on = false; continue; } const p = scr(g, at2(air, uu), altAt(uu)); if (!p) { on = false; continue; } on ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); on = true; }
+        ctx.stroke(); ctx.restore();
+      }
+      const vis = arrived ? Math.max(0, 1 - (now - fadeT) / 900) : 1;
+      if (vis > 0) {
+        const S = state(Math.min(e, tSettle - 1)), p = scr(g, S.pt, S.h), gp = scr(g, S.pt, 0), nx = scr(g, S.next, S.nh || 0);
+        if (p) {
+          if (nx && Math.hypot(nx[0] - p[0], nx[1] - p[1]) > .2) lastAng = Math.atan2(nx[1] - p[1], nx[0] - p[0]);
+          const ang = lastAng || 0, rel = S.h / maxH, sc = .55 + rel * .7;
+          // the shadow on the ground, drifting off as the plane climbs
+          if (gp) drawPlane(ctx, gp[0] + rel * 16, gp[1] + rel * 20, ang, .55 + rel * .25, .28 * (1 - rel * .5) * vis);
+          ctx.globalAlpha = vis; drawPlane(ctx, p[0], p[1] - (S.ground ? 0 : 0), ang, sc, 0); ctx.globalAlpha = 1;
+          // tyre smoke at touch-down, a little spray behind the take-off roll
+          const puff = (k, n) => { if (k <= 0 || k >= 1) return; ctx.globalAlpha = .5 * (1 - k) * vis; ctx.fillStyle = "#fff"; for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.arc(p[0] - Math.cos(ang) * (5 + i * 4) * (1 + k), p[1] - Math.sin(ang) * (5 + i * 4) * (1 + k), 1.5 + k * 4, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; };
+          if (S.landed != null) puff(S.landed * 2.4, 3);
+          if (pa && e > tRoll && e < tAir) puff(.3 + .5 * (e - tRoll) / r0, 2);
+        }
+      }
+      boards.forEach(bd => drawBoard(ctx, g, bd.label, bd.text, e - bd.at, bd.dur, bd.spin));
+    }
+  };
+}
+
 // Orbit: satellites stay put once they arrive, so they live on the globe rather than as a passing effect
 const SAT_H = .16, parkOf = lp => [lp[0] + 7, Math.max(-75, Math.min(75, lp[1] + 9))];
 function satTrip(g, a, b, onArrive) {
@@ -1388,12 +1752,12 @@ function drawSats(g, ctx, now) {
   });
 }
 // one entry point for every mode: from the last country to the next, in the current theme's style
-function travel(g, from, to, onArrive) {
+function travel(g, from, to, onArrive, opts) {
   (g.fx || []).forEach(f => f.skip && f.skip());
   g.fx = [];
   g.anim = null;
   const a = from || [-g.rot[0], -g.rot[1]];
-  const fx = theme === "atlas" ? voyage(g, a, to, onArrive) : theme === "orbit" ? satTrip(g, a, to, onArrive) : planeTrip(g, a, to, onArrive);
+  const fx = theme === "atlas" ? voyage(g, a, to, onArrive, opts) : theme === "orbit" ? satTrip(g, a, to, onArrive) : theme === "jetset" ? jetTrip(g, a, to, onArrive, opts) : planeTrip(g, a, to, onArrive);
   g.fx.push(fx); kick();
 }
 
@@ -2380,13 +2744,14 @@ function nextType() {
   $("typeAsk").hidden = false; $("typeResult").hidden = true; $("typeIn").value = "";
   // travel from the last country to this one, then zoom in on it
   const lp = LP[T.cur], cur = T.cur, game = T;
-  T.landing = true; paintType();
+  T.landing = true; paintType(); T.port = null;
+  // the arrival port isn't named until you've answered: it would give the country away
   travel(typ, before ? LP[before] : null, lp, () => {
     if (T !== game) return;
     arrivalTouch(typ, lp);
     revealCountry(typ, cur, THEMES[theme].g.target, lp, () => { if (T === game && T.cur === cur) { T.landing = false; paintType(); } });
     if (T.cur === cur) flyTo(typ, lp, zoomFor(cur), reduce ? 1 : 900);
-  });
+  }, { names: "depart", onPorts: p => { game.port = p && p.to; } });
 }
 function answerType(iso) {
   if (!T || T.phase !== "ask") return;
@@ -2403,7 +2768,7 @@ function answerType(iso) {
   $("typeAsk").hidden = true; r.hidden = over;
   if (over) { r.innerHTML = ""; const game = T; setTimeout(() => { if (T === game) endQuiz(T, typ, "typeResult", () => { const c = $("typeResult"); c.hidden = false; c.className = "card result " + (T.found >= T.goal ? "ok" : "no"); c.innerHTML = finalHtml(T, "typeAgain"); if (T.found >= T.goal) { const [x, y] = centreOf("gType"); burst(x, y, 50); } }); }, 1200); return; }
   r.className = "card result " + (ok ? "ok" : "no");
-  r.innerHTML = `<div class="v">${ok ? F.ok : iso ? `${esc(NAME[iso])}? ${F.no}` : F.no}</div><div class="big">${esc(NAME[T.cur])}</div><p class="meta">${esc(C_(T.cur)[3])}</p><button class="btn" id="typeNext">Next country ▶</button>`;
+  r.innerHTML = `<div class="v">${ok ? F.ok : iso ? `${esc(NAME[iso])}? ${F.no}` : F.no}</div><div class="big">${esc(NAME[T.cur])}</div><p class="meta">${esc(C_(T.cur)[3])}${(T.port ? `<span class="dockline">${esc(arrivedLine(T.port, T.cur))}</span>` : "")}</p><button class="btn" id="typeNext">Next country ▶</button>`;
   setTimeout(() => { const b = $("typeNext"); if (b) b.focus({ preventScroll: true }); }, 50);
 }
 const typePick = picker($("typeIn"), $("typeSug"), answerType);
@@ -2443,13 +2808,13 @@ function nextQ() {
   $("confirm").classList.remove("on"); $("nextQ").style.display = "none"; $("drum").classList.remove("on");
   $("msg").textContent = "Pick your answer"; renderBoard();
   const lp = LP[Q.cur], cur = Q.cur, game = Q;
-  Q.landing = true; paintShow();
+  Q.landing = true; paintShow(); Q.port = null;
   travel(show, before ? LP[before] : null, lp, () => {
     if (Q !== game) return;
     arrivalTouch(show, lp);
     revealCountry(show, cur, THEMES[theme].g.target, lp, () => { if (Q === game && Q.cur === cur) { Q.landing = false; paintShow(); } });
     if (Q.cur === cur) flyTo(show, lp, Math.min(zoomFor(cur), 3) * .85 + .2, 900);
-  });
+  }, { names: "depart", onPorts: p => { game.port = p && p.to; } });
 }
 function pick(k) { if (!Q || (Q.phase !== "ask" && Q.phase !== "confirm")) return; Q.phase = "confirm"; Q.pick = k; [...$("opts").children].forEach((b, i) => b.classList.toggle("sel", i === k)); $("msg").textContent = `${NAME[Q.opts[k]]}… is that your final answer?`; $("confirm").classList.add("on"); }
 function think() { if (!Q || Q.phase !== "confirm") return; Q.phase = "ask"; Q.pick = -1; [...$("opts").children].forEach(b => b.classList.remove("sel")); $("confirm").classList.remove("on"); $("msg").textContent = "Take your time…"; }
@@ -2475,7 +2840,7 @@ function reveal() {
   const st = $("stamp"); st.className = "stamp " + (ok ? "ok" : "no"); st.textContent = THEMES[theme].stamp[ok ? 0 : 1]; void st.offsetWidth; st.classList.add("go");
   document.body.classList.remove("flash-ok", "flash-no"); void document.body.offsetWidth; document.body.classList.add(ok ? "flash-ok" : "flash-no");
   setTimeout(() => document.body.classList.remove("flash-ok", "flash-no"), 1300);
-  $("msg").textContent = ok ? `Yes! It's ${NAME[ans]}` : `It was ${NAME[ans]}`;
+  $("msg").innerHTML = esc(ok ? `Yes! It's ${NAME[ans]}` : `It was ${NAME[ans]}`) + (Q.port ? `<span class="dockline">${esc(arrivedLine(Q.port, ans))}</span>` : "");
   paintShow();
   const over = Q.found >= Q.goal || Q.lives <= 0, game = Q;
   if (over) { setTimeout(() => { if (Q === game) endQuiz(Q, show, "showResult", () => { $("showStage").hidden = true; const c = $("showResult"); c.hidden = false; c.className = "card result " + (Q.found >= Q.goal ? "ok" : "no"); c.innerHTML = finalHtml(Q, "showAgain"); if (Q.found >= Q.goal) { const [x, y] = centreOf("gShow"); burst(x, y, 50); } c.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "nearest" }); }); }, 1300); return; }
