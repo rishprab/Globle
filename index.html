@@ -866,6 +866,23 @@ function buildSea(sync) {
   if (J.i < J.todo.length) { if (!sync) setTimeout(() => buildSea(false), 0); return; }
   const { cells, idx, st } = J;
   cells.forEach(c => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { if (!a && !b) continue; let lo = c.lo + a * st; if (lo < -180) lo += 360; if (lo >= 180) lo -= 360; const j = idx.get(lo + "," + (c.la + b * st)); if (j !== undefined) c.nb.push(j); } });
+  // every lane's cells first, then each lane's two ends tied to the nearest cells of the grid or of other lanes
+  const ends = [];
+  LANES.forEach(line => {
+    const first = cells.length;
+    line.forEach((pt, i) => { cells.push({ pt, nb: [], lane: true }); if (i) { cells[first + i - 1].nb.push(first + i); cells[first + i].nb.push(first + i - 1); } });
+    ends.push([first, first, first + line.length], [first + line.length - 1, first, first + line.length]);
+  });
+  ends.forEach(([k, a, b]) => {
+    const near = cells.map((c, j) => [j >= a && j < b ? 9 : d3.geoDistance(c.pt, cells[k].pt), j]).sort((x, y) => x[0] - y[0]).slice(0, 3).filter(x => x[0] < .06);
+    near.forEach(([, j]) => { if (!cells[k].nb.includes(j)) { cells[k].nb.push(j); cells[j].nb.push(k); } });
+  });
+  // and every point along a lane to the open-sea cells around it that a ship can reach in a straight line
+  const grid = cells.filter(c => !c.lane).length;
+  for (let k = grid; k < cells.length; k++) {
+    const near = []; for (let j = 0; j < grid; j++) { const d = d3.geoDistance(cells[j].pt, cells[k].pt); if (d < .045) near.push([d, j]); }
+    near.sort((x, y) => x[0] - y[0]).slice(0, 3).forEach(([, j]) => { if (!cells[k].nb.includes(j) && !crossesLand(cells[k].pt, cells[j].pt)) { cells[k].nb.push(j); cells[j].nb.push(k); } });
+  }
   const comp = new Int32Array(cells.length).fill(-1); let best = -1, bestN = 0;
   for (let i = 0; i < cells.length; i++) { if (comp[i] >= 0) continue; const q = [i]; comp[i] = i; let n = 0; while (q.length) { const k = q.pop(); n++; cells[k].nb.forEach(j => { if (comp[j] < 0) { comp[j] = i; q.push(j); } }); } if (n > bestN) { bestN = n; best = i; } }
   SEA = cells.map((c, i) => comp[i] === best ? c : null);
@@ -1098,6 +1115,37 @@ const STRAITS = [
   [[11.0, 56.0], [10.95, 55.6], [10.95, 55.2], [10.85, 54.85]],
   [[9.9, 55.6], [9.75, 55.35], [10.0, 54.95]]
 ];
+// Sea lanes: canals, and narrow or out-of-the-way waters the ocean map can't see by itself. Ships follow these lines;
+// horses never treat them as water, so a horse can still ride across Panama or from Germany into Denmark.
+const LANES = [
+  // Panama Canal: Pacific (Balboa) → Culebra Cut → Gatun Lake → Caribbean (Colón)
+  [[-79.45, 8.6], [-79.55, 8.88], [-79.6, 8.99], [-79.68, 9.07], [-79.78, 9.13], [-79.9, 9.22], [-79.92, 9.3], [-79.92, 9.4], [-79.88, 9.6]],
+  // Suez Canal: Port Said → Ismailia → the Bitter Lakes → Suez, then down the Gulf of Suez to the Red Sea
+  [[32.35, 31.55], [32.32, 31.25], [32.33, 30.9], [32.3, 30.6], [32.37, 30.4], [32.47, 30.25], [32.56, 30.0], [32.6, 29.6], [32.9, 29.1], [33.3, 28.5], [33.6, 28.0], [34.0, 27.6]],
+  // the Elbe to Hamburg, and the Kiel Canal from Brunsbüttel to the Baltic
+  [[8.2, 54.0], [8.7, 53.92], [9.15, 53.87], [9.5, 53.68], [9.75, 53.56], [9.93, 53.54]],
+  [[9.15, 53.87], [9.35, 54.03], [9.55, 54.2], [9.67, 54.3], [9.95, 54.34], [10.14, 54.37], [10.18, 54.45], [10.3, 54.6], [10.9, 54.62], [11.3, 54.56], [12.0, 54.48], [12.4, 54.5], [13.5, 55.0]],
+  // the Gulf of Corinth and the Corinth Canal
+  [[21.3, 38.25], [21.6, 38.3], [21.78, 38.32], [22.1, 38.3], [22.5, 38.15], [22.85, 38.0], [22.97, 37.93], [23.02, 37.91], [23.2, 37.85], [23.4, 37.75]],
+  // the Strait of Messina
+  [[15.62, 38.45], [15.65, 38.27], [15.6, 38.15], [15.58, 38.0], [15.55, 37.85]],
+  // the Strait of Magellan, past Punta Arenas
+  [[-75.2, -52.5], [-74.5, -52.75], [-73.5, -53.1], [-72.5, -53.6], [-71.3, -53.95], [-70.95, -53.6], [-70.9, -53.15], [-70.4, -52.85], [-69.6, -52.5], [-68.3, -52.35]],
+  // the St Lawrence Seaway and the Great Lakes, out to Duluth
+  [[-61.5, 48.0], [-64.5, 49.4], [-67.5, 49.2], [-69.6, 48.1], [-70.7, 47.1], [-71.2, 46.82], [-72.0, 46.5], [-72.6, 46.2], [-73.2, 45.85], [-73.55, 45.5], [-74.2, 45.25], [-74.75, 45.0], [-75.5, 44.6], [-76.2, 44.15], [-76.7, 43.75], [-77.8, 43.55], [-78.9, 43.35], [-79.22, 43.2], [-79.24, 42.88], [-79.9, 42.6], [-81.2, 42.3], [-82.4, 41.9], [-83.1, 42.0], [-83.12, 42.3], [-82.9, 42.4], [-82.5, 42.6], [-82.42, 42.97], [-82.2, 43.6], [-82.4, 44.4], [-82.9, 45.3], [-83.6, 45.85], [-84.1, 46.1], [-84.35, 46.45], [-84.6, 46.6], [-85.5, 47.0], [-87.0, 47.4], [-88.8, 47.4], [-90.5, 46.95], [-91.6, 46.85], [-92.05, 46.75]],
+  // the Baltic, from the Skagerrak through the Danish straits, and on up the Gulfs of Finland and Bothnia
+  [[7.5, 57.7], [10.0, 57.9], [10.9, 57.5], [11.3, 56.8], [12.0, 56.3], [12.65, 55.9], [12.8, 55.4], [13.5, 55.0], [15.0, 55.2], [17.5, 55.8], [19.5, 57.5], [20.0, 58.6], [21.0, 59.0]],
+  [[17.5, 55.8], [18.9, 55.0], [18.75, 54.5]],
+  [[21.0, 59.0], [22.5, 59.4], [24.0, 59.65], [24.95, 59.75], [26.0, 59.9], [26.9, 60.1], [28.0, 60.05], [29.0, 60.0], [29.7, 59.95], [30.2, 59.92]],
+  [[24.95, 59.75], [24.97, 60.13]], [[26.9, 60.1], [26.95, 60.4]],
+  [[21.0, 59.0], [19.6, 59.6], [19.4, 60.1], [19.9, 60.6], [20.0, 61.5], [20.0, 62.4], [20.8, 63.2], [21.0, 63.6], [21.6, 64.0], [22.6, 64.6], [23.8, 65.0], [25.0, 65.02]],
+  [[22.6, 64.6], [22.3, 65.2], [22.17, 65.55]], [[20.0, 62.4], [18.5, 62.4], [17.6, 62.38]],
+  // Hudson Strait into Hudson Bay, down to Churchill
+  [[-64.5, 61.0], [-68.0, 61.8], [-71.5, 62.3], [-75.0, 62.4], [-78.5, 62.6], [-81.0, 62.3], [-85.0, 60.5], [-89.0, 59.5], [-93.8, 58.9]],
+  // the Strait of Juan de Fuca into Puget Sound (Seattle), and up through the Strait of Georgia to Vancouver
+  [[-125.0, 48.48], [-124.4, 48.4], [-123.7, 48.25], [-123.2, 48.2], [-122.8, 48.15], [-122.65, 47.95], [-122.48, 47.75], [-122.38, 47.6]],
+  [[-123.2, 48.2], [-123.18, 48.5], [-123.25, 48.75], [-123.5, 49.05], [-123.3, 49.3], [-123.15, 49.3]]
+];
 function landRaster() {
   if (LANDR) return LANDR;
   const W = 2880, H = 1440, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
@@ -1109,10 +1157,15 @@ function landRaster() {
   STRAITS.forEach(line => { c.beginPath(); line.forEach((p, i) => { const q = pr(p); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }); c.stroke(); });
   c.globalCompositeOperation = "source-over";
   const d = c.getImageData(0, 0, W, H).data, m = new Uint8Array(W * H); for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] > 127 ? 1 : 0;
+  // then the sea lanes, for ships only
+  c.globalCompositeOperation = "destination-out";
+  LANES.forEach(line => { c.beginPath(); line.forEach((p, i) => { const q = pr(p); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }); c.stroke(); });
+  const d2 = c.getImageData(0, 0, W, H).data, ms = new Uint8Array(W * H); for (let i = 0; i < ms.length; i++) ms[i] = d2[i * 4 + 3] > 127 ? 1 : 0;
   cv.width = cv.height = 1;
-  return LANDR = { W, H, m };
+  return LANDR = { W, H, m, ms };
 }
-const onLand = p => { const R = landRaster(), x = Math.floor((p[0] + 180) / 360 * R.W), y = Math.max(0, Math.min(R.H - 1, Math.floor((90 - p[1]) / 180 * R.H))); return R.m[y * R.W + ((x % R.W) + R.W) % R.W] === 1; };
+const rasterAt = (p, key) => { const R = landRaster(), x = Math.floor((p[0] + 180) / 360 * R.W), y = Math.max(0, Math.min(R.H - 1, Math.floor((90 - p[1]) / 180 * R.H))); return R[key][y * R.W + ((x % R.W) + R.W) % R.W] === 1; };
+const onLand = p => rasterAt(p, "ms"), onDry = p => rasterAt(p, "m");
 // which country a label point belongs to (journeys are given points, not names)
 const ISO_AT = new Map(CN.map(c => [c[2].join(","), c[0]]));
 const isoAt = p => ISO_AT.get(p.join(","));
@@ -1166,7 +1219,7 @@ function fineSeaPath(p, q, grow = 1, land = false) {
   const [si, sj] = cell(p), [ti, tj] = cell(q), N = W * Hh, wet = new Int8Array(N), gS = new Float64Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), done = new Uint8Array(N), heap = [];
   const isWet = (i, j) => { const k = idx(i, j); if (!wet[k]) { const near = Math.hypot(i - si, j - sj) <= 1.5 || Math.hypot(i - ti, j - tj) <= 1.5; const c = ll(i, j), m = Math.min(step * .5, .06), pts5 = [c, [c[0] + m, c[1]], [c[0] - m, c[1]], [c[0], c[1] + m], [c[0], c[1] - m]];
       // ships keep a little off the coast; horses (land = true) keep a little inland
-      wet[k] = near || (land ? pts5.every(onLand) : !pts5.some(onLand)) ? 1 : 2; } return wet[k] === 1; };
+      wet[k] = near || (land ? pts5.every(onDry) : !pts5.some(onLand)) ? 1 : 2; } return wet[k] === 1; };
   const push = (k, f) => { heap.push([f, k]); let i = heap.length - 1; while (i) { const pp = (i - 1) >> 1; if (heap[pp][0] <= heap[i][0]) break; [heap[pp], heap[i]] = [heap[i], heap[pp]]; i = pp; } };
   const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
   const h = (i, j) => Math.hypot((i - ti) * Math.cos((y0 + j * step) * Math.PI / 180), j - tj);
@@ -1247,10 +1300,10 @@ function dockOf(P) {
   if (dock) {
     // the quay, where the horse hands over: walking from the dock back to a port on land, the first dry ground;
     // for a port out on the water, the nearest shore
-    if (onLand(P.pt)) P.quay = gc(dock, P.pt, Math.max(4, Math.ceil(d3.geoDistance(dock, P.pt) / .002))).find(onLand) || P.pt;
+    if (onDry(P.pt)) P.quay = gc(dock, P.pt, Math.max(4, Math.ceil(d3.geoDistance(dock, P.pt) / .002))).find(onDry) || P.pt;
     else {
       const c = Math.cos(P.pt[1] * Math.PI / 180); P.quay = null;
-      for (let r = .02; !P.quay && r <= .6; r += .02) { const n = Math.ceil(2 * Math.PI * r / .02); for (let k = 0; k < n; k++) { const t = k / n * 2 * Math.PI, q = [dock[0] + r * Math.cos(t) / Math.max(.2, c), dock[1] + r * Math.sin(t)]; if (onLand(q)) { P.quay = q; break; } } }
+      for (let r = .02; !P.quay && r <= .6; r += .02) { const n = Math.ceil(2 * Math.PI * r / .02); for (let k = 0; k < n; k++) { const t = k / n * 2 * Math.PI, q = [dock[0] + r * Math.cos(t) / Math.max(.2, c), dock[1] + r * Math.sin(t)]; if (onDry(q)) { P.quay = q; break; } } }
       if (!P.quay) P.quay = P.pt;
     }
   }
@@ -1338,7 +1391,9 @@ function trailTo(p, q, dry) {
 // the sea passage between two docks: a fine path for short crossings, the ocean grid for long ones
 function passage(da, db) {
   const d = d3.geoDistance(da, db);
-  if (d < .45) { const p = fineSeaPath(da, db) || fineSeaPath(da, db, 3); if (p) return smooth(p, 2); }
+  // a short crossing on the fine map; but a sea lane (a canal, say) can beat it, so the ocean grid gets a go too
+  let fine = null;
+  if (d < .45) { const p = fineSeaPath(da, db) || fineSeaPath(da, db, 3); if (p) fine = smooth(p, 2); }
   // from the dock out to the ocean grid: a straight run of open water if there is one, else a way round on the fine grid
   const launch = pt => {
     const cand = []; SEA.forEach((c, i) => { if (!c || inCaspian(c.pt)) return; const dd = d3.geoDistance(c.pt, pt); if (dd < .6) cand.push([dd, i]); }); cand.sort((x, y) => x[0] - y[0]);
@@ -1346,8 +1401,10 @@ function passage(da, db) {
     for (const [, i] of cand.slice(0, 6)) { const p = fineSeaPath(pt, SEA[i].pt) || fineSeaPath(pt, SEA[i].pt, 3); if (p) return [i, p]; }
     const i = nearestSea2(pt); return [i, [pt, SEA[i].pt]];
   };
-  const [sa, outA] = launch(da), [sb, outB] = launch(db); let r = seaRoute2(sa, sb); r = r ? smooth(r, 2) : [SEA[sa].pt, SEA[sb].pt];
-  return [...outA.slice(0, -1), ...r, ...outB.slice().reverse().slice(1)];
+  // no way through on the ocean grid: no passage (never a straight line over the land)
+  const [sa, outA] = launch(da), [sb, outB] = launch(db); let r = seaRoute2(sa, sb); if (!r) return fine; r = smooth(r, 2);
+  const grid = [...outA.slice(0, -1), ...r, ...outB.slice().reverse().slice(1)];
+  return fine && sample(fine, 4).L <= sample(grid, 4).L ? fine : grid;
 }
 // pick the pair of ports that makes the quickest whole trip: ride to the port, sail, ride on from the port
 function planPorts(a, b, isoA, isoB, dry) {
@@ -1370,7 +1427,10 @@ function planPorts(a, b, isoA, isoB, dry) {
     if (best && e >= best.cost) break;
     const ra = pa ? rideA(pa) : [], rb = rideB(pb); if ((pa && !ra) || !rb) continue;
     if (++tried > 12) break;
-    const sea = keepAtSea(passage(pa ? pa.dock : a, pb.dock)), cost = RIDE_W * len(ra) + len(sea) + RIDE_W * len(rb);
+    const way = passage(pa ? pa.dock : a, pb.dock); if (!way) continue;
+    // a passage that still runs over land after being steered (a pocket of water the grid can't leave) is no passage
+    const sea = keepAtSea(way), n = sea.length; if (sea.filter((p, i) => i > 4 && i < n - 5 && onLand(p)).length > 3) continue;
+    const cost = RIDE_W * len(ra) + len(sea) + RIDE_W * len(rb);
     if (!best || cost < best.cost) best = { cost, pa, pb, ra, rb, sea };
   }
   return best;
@@ -1380,7 +1440,10 @@ function planPorts(a, b, isoA, isoB, dry) {
 function voyage(g, a, b, onArrive, opts = {}) {
   if (!SEA) buildSea(true);
   const legs = [], dd = d3.geoDistance(a, b);
-  const dry = p => d3.geoDistance(p, a) < .012 || d3.geoDistance(p, b) < .012 || onLand(p);
+  // a little give round each country's own point (a tiny island can be smaller than the land map's pixels), but
+  // never so much that the sea between two close islands counts as dry land
+  const endR = Math.min(.012, Math.max(.002, dd * .1));
+  const dry = p => d3.geoDistance(p, a) < endR || d3.geoDistance(p, b) < endR || onDry(p);
   const dense = (p, q) => gc(p, q, Math.max(6, Math.ceil(d3.geoDistance(p, q) / .004)));
   const evenly = pts => sample(pts, Math.max(6, Math.ceil(sample(pts, 4).L / .004)));
   const landTrail = (p, q) => { const w = evenly(wiggle(p, q, 40)); if (w.every(dry)) return w; const st = dense(p, q); return st.every(dry) ? st : null; };
